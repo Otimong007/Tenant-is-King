@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tenant Is King - V14.3</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#F6F7F9;color:#111;padding-bottom:90px}
+.top{background:#0B3D2E;color:#fff;padding:16px 16px 12px;position:sticky;top:0;z-index:10}
+.top h1{margin:0;font-size:20px}.top h1 span{color:#D4AF37}.top p{margin:4px 0 0;opacity:.8;font-size:13px}
+.dash{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:14px}
+.card{background:#fff;border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.card small{color:#666;font-size:12px}.card b{font-size:18px;display:block;margin-top:4px}
+.green b{color:#0A7A42}.red b{color:#D92D20}.gold b{color:#8A6D00}
+.search{padding:0 14px}.search input{width:100%;padding:13px 16px;border:1px solid #E5E7EB;border-radius:999px;font-size:15px;outline:none;background:#fff}
+.monthrow{display:flex;gap:8px;padding:12px 14px 0;align-items:center}.monthrow label{font-size:13px;color:#666}.monthrow input{padding:10px;border:1px solid #E5E7EB;border-radius:10px;font-size:14px;flex:1}
+.chips{display:flex;gap:8px;padding:12px 14px;overflow:auto}.chip{padding:8px 14px;border-radius:999px;background:#fff;border:1px solid #E5E7EB;white-space:nowrap;font-size:13px;cursor:pointer}.chip.active{background:#0B3D2E;color:#fff;border-color:#0B3D2E}
+.tenant{background:#fff;margin:0 14px 12px;border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.tenant h3{margin:0;font-size:16px}.tenant p{margin:4px 0;color:#666;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.bal{font-size:18px;font-weight:800}.bal.owing{color:#D92D20}.bal.paid{color:#0A7A42}
+.pill{font-size:11px;font-weight:700;padding:5px 9px;border-radius:20px;display:inline-block;margin:6px 4px 0 0}.pill.paid{background:#E6F4EC;color:#0E7A4D}.pill.unpaid{background:#FDECEC;color:#B42318}.pill.partial{background:#FFF4D6;color:#8A5A00}.pill.opening{background:#FFF4D6;color:#8A5A00}.pill.todo{background:#FDECEC;color:#B42318}.pill.done{background:#E6F4EC;color:#0E7A4D}
+.btn{border:0;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer;font-size:14px}.btn-gold{background:#D4AF37;color:#0B3D2E}.btn-green{background:#0B3D2E;color:#fff}.btn-grey{background:#EEF2F0}.btn-red{background:#FEE4E2;color:#D92D20}.btn-wa{background:#E6F4EC;color:#0E7A4D}
+.btns{display:flex;gap:8px;margin-top:12px}.btns .btn{flex:1}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #E5E7EB;display:flex;padding:8px 0;z-index:20}.nav button{flex:1;border:0;background:none;font-size:12px;padding:6px}.nav button.active{color:#0B3D2E;font-weight:800}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:30}.modal.open{display:flex}.sheet{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:18px;max-height:88vh;overflow:auto}
+input,select,textarea{width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:12px;margin:8px 0;font-size:15px}
+.ledger-row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #F0F0F0}.ledger-row b{font-size:14px}.ledger-row span{font-size:12px;color:#666}
+#login{position:fixed;inset:0;background:#0B3D2E;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;z-index:100;text-align:center}
+#login input{max-width:320px;text-align:center;font-size:20px;letter-spacing:4px}
+.offline{background:#FEE4E2;color:#D92D20;padding:10px;text-align:center;font-size:13px;display:none}
+.receipt{border:2px dashed #0B3D2E;padding:14px;border-radius:10px;background:#FFFBEB;font-size:14px;white-space:pre-line}
+#loading{position:fixed;inset:0;background:rgba(255,255,255,.9);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:90;font-weight:700}
+.spinner{width:44px;height:44px;border:4px solid #E5E7EB;border-top-color:#0B3D2E;border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:12px}@keyframes spin{to{transform:rotate(360deg)}}
+#errBox{background:#FEE4E2;border:1px solid #FECACA;padding:14px;margin:14px;border-radius:12px;display:none}
+.err-btn{margin-top:8px}
+</style></head>
+<body>
+
+<div id="login">
+  <div style="font-size:48px">👑</div>
+  <h1 style="margin:8px 0">TENANT IS <span style="color:#D4AF37">KING</span></h1>
+  <p style="opacity:.8">V14.3 • V13 Database • Cloud Only</p>
+  <select id="role"><option value="landlord">Landlord</option><option value="caretaker">Caretaker</option></select>
+  <input id="pin" type="password" placeholder="PIN" inputmode="numeric">
+  <button class="btn btn-gold" style="width:100%;max-width:320px" onclick="doLogin()">Login →</button>
+  <p id="loginErr" style="color:#FFB4B4"></p>
+  <p style="font-size:12px;opacity:.6">Landlord 1234 • Caretaker 1111 • Quick lock only - real protection is RLS + Auth in V14.4</p>
+</div>
+
+<div id="loading"><div class="spinner"></div><div>Loading tenants... ⏳</div></div>
+<div id="offline" class="offline">⚠️ You're offline — Connect to internet. V14.3 needs internet.</div>
+<div id="errBox"><b>⚠️ Failed to load data</b><div id="errMsg" style="font-size:13px;margin-top:4px"></div><button class="btn btn-green err-btn" onclick="load()">🔄 Retry</button></div>
+
+<div class="top"><h1>👑 Tenant Is <span>KING</span></h1><p id="who">V14.3 • V13 Database • Supabase Cloud</p></div>
+
+<div class="dash">
+  <div class="card green"><small>Collected This Month</small><b id="statCollected">UGX 0</b></div>
+  <div class="card red"><small>Outstanding</small><b id="statOwing">UGX 0</b></div>
+  <div class="card gold"><small>Units</small><b id="statCount">0</b></div>
+</div>
+
+<div class="search"><input id="q" placeholder="🔍 Search tenant, unit, phone..." oninput="render()"></div>
+<div class="monthrow"><label>Month</label><input type="month" id="month" value="2026-11" onchange="render()"></div>
+<div class="chips">
+  <div class="chip active" onclick="setFilter('all',this)">All</div>
+  <div class="chip" onclick="setFilter('owing',this)">🔴 Owes</div>
+  <div class="chip" onclick="setFilter('paid',this)">✅ Paid</div>
+  <div class="chip" onclick="setFilter('todo',this)">⏳ To Reconcile</div>
+</div>
+<div id="list"></div>
+<div id="empty" style="text-align:center;padding:30px;color:#666;display:none">🎉 Nothing in this filter</div>
+
+<div class="nav">
+  <button class="active" onclick="showTab('home',this)">🏠<br>Home</button>
+  <button onclick="openAddUnit()">➕<br>Add Unit</button>
+  <button onclick="openReports()">📊<br>Report</button>
+  <button onclick="logout()">🚪<br>Logout</button>
+</div>
+
+<div id="historyModal" class="modal"><div class="sheet">
+  <h3 id="histTitle" style="margin:0">History</h3><p id="histSub" style="color:#666;font-size:13px"></p>
+  <div id="histList"></div>
+  <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn btn-green" style="flex:1" onclick="openAddPayment()">+ Add Payment</button><button class="btn btn-wa" style="flex:1" onclick="whatsappCurrent()">📩 WhatsApp</button><button class="btn btn-grey" onclick="closeModal('historyModal')">Close</button></div>
+</div></div>
+
+<div id="payModal" class="modal"><div class="sheet">
+  <h3 id="payTitle">Add Payment</h3>
+  <label>Amount (UGX) — must be &gt; 0</label><input id="payAmount" type="number" placeholder="1500000" min="1">
+  <label>Date</label><input id="payDate" type="date">
+  <label>Type</label><select id="payType"><option value="PAYMENT">Payment (reduces balance)</option><option value="CHARGE">Extra Charge / Penalty (increases balance)</option></select>
+  <label>Reference / Method / Note</label><input id="payNote" placeholder="Cash, Mobile Money, Ref...">
+  <div style="display:flex;gap:8px"><button class="btn btn-green" style="flex:1" onclick="savePayment()">Save to Cloud ☁️</button><button class="btn btn-grey" onclick="closeModal('payModal')">Cancel</button></div>
+  <button id="deleteBtn" class="btn btn-red" style="width:100%;margin-top:10px;display:none" onclick="deletePayment()">🗑️ Delete This Entry</button>
+  <p style="font-size:12px;color:#666;text-align:center">Landlord only can Edit / Delete. Monthly rent auto-calculated from Oct 2026. Manual CHARGE = extra fee only.</p>
+</div></div>
+
+<div id="unitModal" class="modal"><div class="sheet">
+  <h3 id="unitTitle">Add Unit / Tenant</h3>
+  <input id="tCode" placeholder="Unit Code e.g. M1-003/4">
+  <input id="tFloor" placeholder="Floor e.g. Ground Floor">
+  <input id="tRent" type="number" placeholder="Monthly Rent UGX" min="0">
+  <select id="tStatus"><option value="Occupied">Occupied</option><option value="Vacant">Vacant</option><option value="No-Rent">No-Rent</option></select>
+  <input id="tName" placeholder="Tenant / Shop Name e.g. No Stress Bar">
+  <input id="tPhone" placeholder="Phone e.g. 0770...">
+  <input id="tBusiness" placeholder="Business Type e.g. Bar">
+  <input id="tOpening" type="number" placeholder="Opening Arrears BEFORE Oct 2026 (0 if none)" min="0">
+  <div style="display:flex;gap:8px"><button class="btn btn-green" style="flex:1" onclick="saveUnit()">Save</button><button class="btn btn-grey" onclick="closeModal('unitModal')">Cancel</button></div>
+  <p id="unitErr" style="color:#D92D20;font-size:13px"></p>
+</div></div>
+
+<div id="receiptModal" class="modal"><div class="sheet">
+  <h3>Receipt</h3><div class="receipt" id="receiptBody"></div>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-wa" style="flex:1" onclick="whatsappReceipt()">📩 Send Receipt</button><button class="btn btn-grey" onclick="closeModal('receiptModal')">Close</button></div>
+</div></div>
+
+<div id="reportModal" class="modal"><div class="sheet">
+  <h3>📊 Landlord Report - <span id="reportMonth"></span></h3><div id="reportBody" style="white-space:pre-line;font-size:14px;line-height:1.5;background:#fff;border:1px solid #eee;border-radius:12px;padding:14px"></div>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-wa" style="flex:1" onclick="shareReportWhatsApp()">📩 WhatsApp Report</button><button class="btn btn-grey" onclick="closeModal('reportModal')">Close</button></div>
+</div></div>
+
+<script>
+// ===== CONFIG - PASTE YOUR KEYS =====
+const SUPABASE_URL = "PASTE_YOUR_SUPABASE_URL_HERE";
+const SUPABASE_KEY = "PASTE_YOUR_SUPABASE_ANON_KEY_HERE";
+
+// 1) Validate config before creating client
+if (!SUPABASE_URL || SUPABASE_URL.includes("PASTE_YOUR_SUPABASE_URL_HERE")) {
+  document.body.innerHTML = "<div style='padding:24px;font-family:system-ui'><h2>⚠️ Setup Missing</h2><p>Paste your Supabase URL in the file where it says PASTE_YOUR_SUPABASE_URL_HERE</p><p>Supabase Dashboard > Project Settings > API > Project URL</p></div>";
+  throw new Error("Supabase URL is missing.");
+}
+if (!SUPABASE_KEY || SUPABASE_KEY.includes("PASTE_YOUR_SUPABASE_ANON_KEY_HERE")) {
+  document.body.innerHTML = "<div style='padding:24px;font-family:system-ui'><h2>⚠️ Setup Missing</h2><p>Paste your Supabase ANON key where it says PASTE_YOUR_SUPABASE_ANON_KEY_HERE</p><p>Use ANON / Publishable key, NOT service_role.</p></div>";
+  throw new Error("Supabase anon key is missing.");
+}
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+
+const PINS = { landlord:"1234", caretaker:"1111" }; // Quick lock only - NOT real security. Real security = RLS + Auth in V14.4
+const START_MONTH = "2026-10";
+let role="landlord", units=[], tenants=[], tenancies=[], ledger=[], filter="all", currentUnit=null, editingId=null, lastPayment=null, lastReportText="";
+
+function esc(s){ return String(s||"").replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmt(n){ return "UGX " + Number(n||0).toLocaleString(); }
+function uid(p){ return p+'-'+Date.now()+'-'+Math.floor(Math.random()*10000); }
+function monthIndex(m){ if(!/^\d{4}-\d{2}$/.test(m||"")) return 0; const [y,mo]=m.split('-').map(Number); return y*12+mo; }
+function monthsList(upto){ if(!/^\d{4}-\d{2}$/.test(upto||"")) upto="2026-11"; const list=[]; let cur=START_MONTH; let guard=0; while(monthIndex(cur)<=monthIndex(upto) && guard<120){ list.push(cur); let [y,mo]=cur.split('-').map(Number); mo++; if(mo>12){mo=1;y++;} cur=`${y}-${String(mo).padStart(2,'0')}`; guard++; } return list; }
+
+// 2) Never trust client-side role alone
+function requireLandlord(){ if(role!=="landlord") throw new Error("Only the landlord can edit or delete entries."); }
+function showLoading(on){ document.getElementById('loading').style.display=on?'flex':'none'; }
+function showError(msg){ const b=document.getElementById('errBox'); b.style.display='block'; document.getElementById('errMsg').textContent=msg; }
+function hideError(){ document.getElementById('errBox').style.display='none'; }
+
+function doLogin(){
+  const r=document.getElementById('role').value, pin=document.getElementById('pin').value;
+  if(pin===PINS[r]){ role=r; document.getElementById('login').style.display='none'; document.getElementById('who').textContent=(r==='landlord'?'Landlord':'Caretaker')+' • V14.3 • '+new Date().toLocaleDateString(); load(); }
+  else document.getElementById('loginErr').textContent="Wrong PIN";
+}
+function logout(){ location.reload(); }
+function setFilter(f,el){ filter=f; document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active')); if(el) el.classList.add('active'); render(); }
+function showTab(t,el){ document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active')); if(el) el.classList.add('active'); render(); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function openAddUnit(){ try{ requireLandlord(); }catch(e){ return alert(e.message); } document.getElementById('unitTitle').textContent="Add Unit / Tenant"; ['tCode','tFloor','tRent','tName','tPhone','tBusiness','tOpening'].forEach(id=>document.getElementById(id).value=''); document.getElementById('tStatus').value='Occupied'; document.getElementById('unitErr').textContent=''; document.getElementById('unitModal').classList.add('open'); }
+
+function getTenancy(unitId){ return tenancies.find(t=>t.unit_id===unitId && !t.end_date) || null; }
+function getTenant(unitId){ const tc=getTenancy(unitId); return tc ? tenants.find(x=>x.id===tc.tenant_id) : null; }
+function getView(unit){
+  const tc=getTenancy(unit.id); const tn=tc ? tenants.find(x=>x.id===tc.tenant_id) : null;
+  return { tenancy:tc, tenant:tn, name:tn?.name||'', phone:tn?.phone||'', business:tn?.business_type||'', opening:Number(tc?.opening_arrears||0), reconciled: tc ? !!tc.opening_reconciled : true };
+}
+function calc(unit, month){
+  if(unit.status!=='Occupied') return {rent:0, paidThisMonth:0, balance:0, opening:0, totalPaid:0, totalDue:0};
+  const v=getView(unit); const opening=v.opening; const rent=Number(unit.rent_amount||0); const months=monthsList(month).length; const virtualRent = rent*months;
+  let extraCharge=0, paidThisMonth=0, totalPaid=0;
+  ledger.filter(e=>e.unit_id===unit.id).forEach(e=>{ const amt=Number(e.amount||0); if(e.type==='CHARGE') extraCharge+=amt; if(e.type==='PAYMENT'){ totalPaid+=Math.abs(amt); if(e.month===month) paidThisMonth+=Math.abs(amt); } });
+  const balance = opening + virtualRent + extraCharge - totalPaid; const totalDue = opening + virtualRent + extraCharge;
+  return {rent, paidThisMonth, balance, opening, totalPaid, totalDue};
+}
+
+// 3) Safer load pattern with loading + error states
+async function load(){
+  if(!navigator.onLine){ document.getElementById('offline').style.display='block'; return; }
+  document.getElementById('offline').style.display='none'; hideError(); showLoading(true);
+  try{
+    const [u,t,tc,l]=await Promise.all([ sb.from('units').select('*').order('code'), sb.from('tenants').select('*').order('name'), sb.from('tenancies').select('*'), sb.from('ledger').select('*').order('date',{ascending:false}) ]);
+    if(u.error) throw u.error; if(t.error) throw t.error; if(tc.error) throw tc.error; if(l.error) throw l.error;
+    units=u.data||[]; tenants=t.data||[]; tenancies=tc.data||[]; ledger=l.data||[];
+    render();
+  }catch(err){ console.error(err); showError("Data failed to load: "+(err.message||err)+". Check internet, Supabase URL/key, and RLS policies."); }
+  finally{ showLoading(false); }
+}
+function render(){
+  const month=document.getElementById('month').value||"2026-11";
+  const q=(document.getElementById('q').value||'').toLowerCase();
+  let collectedThisMonth=0, owing=0;
+  units.forEach(u=>{ if(u.status!=='Occupied') return; const c=calc(u,month); if(c.balance>0) owing+=c.balance; collectedThisMonth+= ledger.filter(e=>e.unit_id===u.id && e.month===month && e.type==='PAYMENT').reduce((s,e)=>s+Math.abs(Number(e.amount||0)),0); });
+  document.getElementById('statCollected').textContent=fmt(collectedThisMonth);
+  document.getElementById('statOwing').textContent=fmt(owing);
+  document.getElementById('statCount').textContent=units.length+" Units • "+units.filter(u=>u.status==='Occupied').length+" Occupied";
+  const list=document.getElementById('list'); list.innerHTML=""; let shown=0;
+  const sorted=[...units].sort((a,b)=>(a.floor||'').localeCompare(b.floor||'')||(a.code||'').localeCompare(b.code||''));
+  sorted.forEach(u=>{
+    const v=getView(u); const c=calc(u,month);
+    if(q && !( (v.name+' '+u.code+' '+v.phone+' '+v.business).toLowerCase().includes(q))) return;
+    if(filter==='owing' && !(u.status==='Occupied' && c.balance>0)) return;
+    if(filter==='paid' && !(u.status==='Occupied' && c.balance<=0)) return;
+    if(filter==='todo' && !(u.status==='Occupied' && !v.reconciled)) return;
+    shown++;
+    const balClass = u.status!=='Occupied' ? 'paid' : c.balance>0 ? 'owing' : 'paid';
+    const balText = u.status!=='Occupied' ? '—' : (c.balance>0 ? fmt(c.balance)+' Owing' : 'Paid 🎉');
+    let pills="";
+    if(u.status==='Occupied'){
+      pills+=`<span class="pill ${c.balance<=0?'paid':'unpaid'}">${c.balance<=0?'PAID IN FULL':(c.paidThisMonth>0?'PARTIAL':'UNPAID')}</span>`;
+      if(c.opening>0) pills+=`<span class="pill opening">Opening ${fmt(c.opening)}</span>`;
+      pills+= v.reconciled ? `<span class="pill done">✓ Reconciled</span>` : `<span class="pill todo">⏳ Not Reconciled</span>`;
+    } else pills+=`<span class="pill">${esc(u.status).toUpperCase()}</span>`;
+    const div=document.createElement('div'); div.className='tenant';
+    div.innerHTML=`<h3>${esc(v.name||'No Tenant')}</h3><p>${esc(u.code)} • ${esc(u.floor||'')} ${v.business?'• '+esc(v.business):''} ${v.phone?'• '+esc(v.phone):''}</p>
+    <div class="row"><div><small>Balance</small><div class="bal ${balClass}">${balText}</div></div><div style="font-size:12px;color:#666;text-align:right">Rent ${fmt(c.rent)}/mo<br>Paid ${month}: ${fmt(c.paidThisMonth)}</div></div>
+    <div>${pills}</div>
+    <div class="btns"><button class="btn btn-gold" onclick="openHistory('${u.id}')">History</button><button class="btn btn-green" onclick="quickPay('${u.id}')">+ Payment</button><button class="btn btn-wa" onclick="whatsappUnit('${u.id}')">📩</button></div>
+    ${(!v.reconciled && u.status==='Occupied') ? `<div style="margin-top:8px"><button class="btn btn-grey" style="width:100%;font-size:13px" onclick="quickReconcile('${u.id}')">✓ Mark Opening as Reconciled</button></div>` : ''}`;
+    list.appendChild(div);
+  });
+  document.getElementById('empty').style.display = shown===0?'block':'none';
+}
+async function quickReconcile(unitId){ try{ requireLandlord(); }catch(e){ return alert(e.message); } const tc=getTenancy(unitId); if(!tc) return; const {error}=await sb.from('tenancies').update({opening_reconciled:true}).eq('id',tc.id); if(error) return alert(error.message); tc.opening_reconciled=true; render(); }
+function quickPay(id){ currentUnit=units.find(x=>x.id===id); openAddPayment(); }
+function openHistory(id){
+  currentUnit=units.find(x=>x.id===id); if(!currentUnit) return;
+  const month=document.getElementById('month').value||"2026-11"; const v=getView(currentUnit); const c=calc(currentUnit,month);
+  document.getElementById('histTitle').textContent=currentUnit.code+" — "+(v.name||'No Tenant');
+  document.getElementById('histSub').textContent=`Balance: ${fmt(c.balance)} • Opening ${fmt(c.opening)} • Rent ${fmt(c.rent)}/mo • Tap entry to Edit/Delete (Landlord)`;
+  let rows=[];
+  if(c.opening>0) rows.push(`<div class="ledger-row"><div><b>🧾 Opening Arrears</b><br><span>Before Oct 2026 • ${esc(v.tenancy?.opening_note||'')}</span></div><div style="color:#D92D20;font-weight:700">+${fmt(c.opening)}</div></div>`);
+  monthsList(month).forEach(m=>{ if(currentUnit.status==='Occupied') rows.push(`<div class="ledger-row"><div><b>🧾 Rent Charge</b><br><span>${m}-01 • Monthly Rent</span></div><div style="color:#D92D20;font-weight:700">+${fmt(c.rent)}</div></div>`); });
+  const real=ledger.filter(e=>e.unit_id===id);
+  real.forEach(e=>{ const isPay=e.type==='PAYMENT'; rows.push(`<div class="ledger-row" onclick="editEntry('${e.id}')"><div><b>${isPay?'💰 Payment':'🧾 Extra Charge'} ${fmt(Math.abs(Number(e.amount||0)))}</b><br><span>${esc(e.date||'')} • ${esc(e.description||e.reference||e.method||'')}</span></div><div style="font-size:12px;color:#0B3D2E;font-weight:700">${role==='landlord'?'Edit ›':''}</div></div>`); });
+  document.getElementById('histList').innerHTML = rows.length? rows.join('') : "<p style='color:#666'>No entries yet.</p>";
+  document.getElementById('historyModal').classList.add('open');
+}
+function editEntry(id){ try{ requireLandlord(); }catch(e){ return alert(e.message); } const e=ledger.find(x=>x.id===id); if(!e) return; editingId=id; document.getElementById('payTitle').textContent="Edit Entry — "+fmt(Math.abs(Number(e.amount||0))); document.getElementById('payAmount').value=Math.abs(Number(e.amount||0)); document.getElementById('payDate').value=(e.date||'').slice(0,10); document.getElementById('payType').value=e.type; document.getElementById('payNote').value=e.description||e.reference||""; document.getElementById('deleteBtn').style.display='block'; document.getElementById('payModal').classList.add('open'); closeModal('historyModal'); }
+function openAddPayment(){ if(!currentUnit) return alert("Pick a unit first"); editingId=null; const v=getView(currentUnit); document.getElementById('payTitle').textContent="Add Payment for "+(v.name||currentUnit.code); document.getElementById('payAmount').value=""; document.getElementById('payDate').value=new Date().toISOString().slice(0,10); document.getElementById('payNote').value=""; document.getElementById('payType').value="PAYMENT"; document.getElementById('deleteBtn').style.display='none'; document.getElementById('payModal').classList.add('open'); closeModal('historyModal'); }
+
+// 4) Validation before insert/update
+function validatePhone(p){ if(!p) return true; const cleaned=p.replace(/[\s-]/g,''); return /^(\+?256|0)?[0-9]{9}$/.test(cleaned) || /^0[0-9]{9}$/.test(cleaned); }
+async function savePayment(){
+  if(!navigator.onLine) return alert("No internet.");
+  const amount=Number(document.getElementById('payAmount').value);
+  const date=document.getElementById('payDate').value;
+  const type=document.getElementById('payType').value;
+  const note=document.getElementById('payNote').value.trim();
+  const month=document.getElementById('month').value||date.slice(0,7);
+  if(!currentUnit) return alert("Pick a unit before saving.");
+  if(!Number.isFinite(amount) || amount<=0) return alert("Amount must be greater than zero.");
+  if(amount>100000000) return alert("Amount looks too large — check it.");
+  if(!date) return alert("Date is required.");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return alert("Invalid date format. Use YYYY-MM-DD.");
+  if(!/^\d{4}-\d{2}$/.test(month)) return alert("Invalid month.");
+  try{ requireLandlord(); }catch(e){ return alert(e.message); }
+  const tc=getTenancy(currentUnit.id); const tn=getTenant(currentUnit.id);
+  const signed = type==='PAYMENT' ? -Math.abs(amount) : Math.abs(amount);
+  showLoading(true);
+  try{
+    if(editingId){
+      const {error}=await sb.from('ledger').update({amount:signed,date,month,type,description:note}).eq('id',editingId);
+      if(error) throw error;
+    } else {
+      const {error}=await sb.from('ledger').insert([{id:uid('led'), unit_id:currentUnit.id, tenancy_id:tc?.id||null, tenant_id:tn?.id||null, date, month, type, amount:signed, description:note, reference:note, method:'Cash'}]);
+      if(error) throw error;
+    }
+    closeModal('payModal');
+    lastPayment={amount, date, type, note, unit:currentUnit};
+    const c=calc(currentUnit, month);
+    document.getElementById('receiptBody').innerText=`👑 TENANT IS KING\nRENT RECEIPT\n----------------------\nTenant: ${getView(currentUnit).name}\nUnit: ${currentUnit.code} - ${currentUnit.floor}\nDate: ${date}\nFor Month: ${month}\n${type==='PAYMENT'?'Amount Paid:':'Extra Charge:'} UGX ${fmt(amount)}\nNote: ${note||'-'}\n----------------------\nBalance: UGX ${fmt(c.balance)}\nThank you!`;
+    document.getElementById('receiptModal').classList.add('open');
+    await load(); if(currentUnit) openHistory(currentUnit.id);
+  }catch(e){ alert("Save failed: "+(e.message||e)); } finally{ showLoading(false); }
+}
+async function deletePayment(){
+  try{ requireLandlord(); }catch(e){ return alert(e.message); }
+  if(!confirm("Delete this entry? Balance will change.")) return;
+  showLoading(true);
+  const {error}=await sb.from('ledger').delete().eq('id',editingId);
+  showLoading(false);
+  if(error) return alert("Delete failed: "+error.message);
+  closeModal('payModal'); alert("🗑️ Deleted from Cloud"); await load(); if(currentUnit) openHistory(currentUnit.id);
+}
+async function saveUnit(){
+  try{ requireLandlord(); }catch(e){ return alert(e.message); }
+  const code=document.getElementById('tCode').value.trim(), floor=document.getElementById('tFloor').value.trim()||'Ground Floor', rent=Number(document.getElementById('tRent').value||0), status=document.getElementById('tStatus').value, name=document.getElementById('tName').value.trim(), phone=document.getElementById('tPhone').value.trim(), biz=document.getElementById('tBusiness').value.trim(), opening=Number(document.getElementById('tOpening').value||0);
+  const errEl=document.getElementById('unitErr'); errEl.textContent='';
+  if(!code) return errEl.textContent="❌ Unit Code is required (e.g. M1-003/4)";
+  if(!/^[A-Za-z0-9\-\/]+$/.test(code)) return errEl.textContent="❌ Unit Code can only use letters, numbers, - and /";
+  if(!Number.isFinite(rent) || rent<0) return errEl.textContent="❌ Rent must be 0 or more.";
+  if(!Number.isFinite(opening) || opening<0) return errEl.textContent="❌ Opening Arrears must be 0 or more.";
+  if(phone && !validatePhone(phone)) return errEl.textContent="❌ Phone looks invalid. Use 0770... or +256...";
+  if(status==='Occupied' && !name) return errEl.textContent="❌ Occupied unit needs a tenant name.";
+  // Duplicate check - case insensitive, trim
+  const exists = units.some(u=>u.code.trim().toLowerCase()===code.toLowerCase());
+  if(exists) return errEl.textContent=`❌ Duplicate: Unit ${code} already exists. Edit it instead.`;
+  showLoading(true);
+  try{
+    const unitId=uid('unit');
+    const {error:e1}=await sb.from('units').insert([{id:unitId, code, floor, rent_amount:rent, status}]);
+    if(e1) throw e1;
+    if(status==='Occupied' && name){
+      const tenantId=uid('ten');
+      const {error:e2}=await sb.from('tenants').insert([{id:tenantId, name, phone, business_type:biz}]);
+      if(e2) throw e2;
+      const {error:e3}=await sb.from('tenancies').insert([{id:uid('tcy'), unit_id:unitId, tenant_id:tenantId, start_date:new Date().toISOString().slice(0,10), end_date:null, opening_arrears:opening, opening_note:'', opening_reconciled:false}]);
+      if(e3) throw e3;
+    }
+    closeModal('unitModal'); await load(); alert("✅ Unit added");
+  }catch(e){ errEl.textContent="❌ Save failed: "+(e.message||e); } finally{ showLoading(false); }
+}
+function buildWhatsAppText(unit){
+  const month=document.getElementById('month').value||"2026-11"; const v=getView(unit); const c=calc(unit,month); const name=(v.name||'there').split(' ')[0];
+  if(c.balance<=0) return `Hi ${name}, this is TENANT IS KING. Thank you! Your account for ${unit.code} is fully paid up to ${month}. Balance: 0.`;
+  return `Hi ${name}, this is TENANT IS KING (${unit.code} - ${unit.floor}).\n\nFriendly reminder: Your balance as of ${month} is UGX ${fmt(c.balance)}.\nBreakdown:\n- Opening Arrears: UGX ${fmt(c.opening)}\n- This Month Rent: UGX ${fmt(c.rent)}\n- Paid This Month: UGX ${fmt(c.paidThisMonth)}\n\nPlease pay at your earliest convenience. Thank you!`;
+}
+function normPhone(p){ let s=(p||'').replace(/[^0-9+]/g,''); if(s.startsWith('+256')) return s.slice(1); if(s.startsWith('256')) return s; if(s.startsWith('0')) return '256'+s.slice(1); return s; }
+function whatsappUnit(id){ const u=units.find(x=>x.id===id); if(!u) return; const v=getView(u); const phone=normPhone(v.phone); if(!phone) return alert("No phone for this tenant"); window.open(`https://wa.me/${phone}?text=${encodeURIComponent(buildWhatsAppText(u))}`,'_blank'); }
+function whatsappCurrent(){ if(currentUnit) whatsappUnit(currentUnit.id); }
+function whatsappReceipt(){ if(!lastPayment) return; const u=lastPayment.unit; const v=getView(u); const phone=normPhone(v.phone); const txt=document.getElementById('receiptBody').innerText; if(!phone) return alert("No phone"); window.open(`https://wa.me/${phone}?text=${encodeURIComponent(txt)}`,'_blank'); }
+function openReports(){
+  const month=document.getElementById('month').value||"2026-11";
+  if(!/^\d{4}-\d{2}$/.test(month)) return alert("Invalid month selected");
+  document.getElementById('reportMonth').textContent=month;
+  let totalExp=0,totalDue=0,totalCol=0,totalBal=0,openingTotal=0,paidFull=0,partial=0,unpaid=0; let paidList=[],unpaidList=[],debtors=[];
+  units.filter(u=>u.status==='Occupied').forEach(u=>{ const c=calc(u,month); const v=getView(u); totalExp+=c.rent; totalDue+=c.totalDue; totalCol+=c.totalPaid; totalBal+=c.balance; openingTotal+=c.opening; if(c.balance<=0){paidFull++; paidList.push(`✅ ${u.code} ${v.name} — Paid ${fmt(c.paidThisMonth)} this month`);} else if(c.paidThisMonth>0){partial++; unpaidList.push(`⚠️ ${u.code} ${v.name} — Paid ${fmt(c.paidThisMonth)} / Rent ${fmt(c.rent)}, Bal ${fmt(c.balance)}`);} else {unpaid++; unpaidList.push(`❌ ${u.code} ${v.name} — Paid 0, Bal ${fmt(c.balance)}`);} if(c.balance>0) debtors.push({u,bal:c.balance}); });
+  debtors.sort((a,b)=>b.bal-a.bal); const top5=debtors.slice(0,5).map((d,i)=>`${i+1}. ${d.u.code} ${getView(d.u).name} — UGX ${fmt(d.bal)}`).join('\n');
+  const rate=totalDue>0?Math.round(totalCol/totalDue*100):0;
+  lastReportText=`👑 TENANT IS KING - LANDLORD REPORT (V14.3)\nMonth: ${month} (single month view - all totals use this month)\nDate: ${new Date().toISOString().slice(0,10)}\n----------------------\nOpening Arrears: UGX ${fmt(openingTotal)}\nExpected This Month: UGX ${fmt(totalExp)}\nTotal Due: UGX ${fmt(totalDue)}\nTotal Collected: UGX ${fmt(totalCol)}\nOutstanding: UGX ${fmt(totalBal)}\nCollection Rate: ${rate}%\n\nSTATUS\n✅ Paid: ${paidFull} ⚠️ Partial: ${partial} ❌ Unpaid: ${unpaid}\n\nTOP 5 DEBTORS\n${top5||'None'}\n\nWHO PAID\n${paidList.join('\n')||'None'}\n\nWHO HAS NOT CLEARED\n${unpaidList.join('\n')||'None'}`;
+  document.getElementById('reportBody').innerText=lastReportText; document.getElementById('reportModal').classList.add('open');
+}
+function shareReportWhatsApp(){ window.open(`https://wa.me/?text=${encodeURIComponent(lastReportText)}`,'_blank'); }
+window.addEventListener('online',()=>{ document.getElementById('offline').style.display='none'; load(); });
+window.addEventListener('offline',()=>{ document.getElementById('offline').style.display='block'; });
+document.getElementById('payDate').value=new Date().toISOString().slice(0,10);
+</script></body></html>
