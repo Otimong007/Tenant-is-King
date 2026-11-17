@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Tenant Is King - V14.4</title>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tenant Is King - V14</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#F6F7F9;color:#111;padding-bottom:110px}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#F6F7F9;color:#111;padding-bottom:90px}
 .top{background:#0B3D2E;color:#fff;padding:16px 16px 12px;position:sticky;top:0;z-index:10}
 .top h1{margin:0;font-size:20px}.top h1 span{color:#D4AF37}.top p{margin:4px 0 0;opacity:.8;font-size:13px}
 .dash{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:14px}
@@ -11,565 +11,192 @@
 .card small{color:#666;font-size:12px}.card b{font-size:18px;display:block;margin-top:4px}
 .green b{color:#0A7A42}.red b{color:#D92D20}.gold b{color:#8A6D00}
 .search{padding:0 14px}.search input{width:100%;padding:13px 16px;border:1px solid #E5E7EB;border-radius:999px;font-size:15px;outline:none;background:#fff}
-.monthrow{display:flex;gap:8px;padding:12px 14px 0;align-items:center}.monthrow label{font-size:13px;color:#666}.monthrow input{padding:10px;border:1px solid #E5E7EB;border-radius:10px;font-size:14px;flex:1}
 .chips{display:flex;gap:8px;padding:12px 14px;overflow:auto}.chip{padding:8px 14px;border-radius:999px;background:#fff;border:1px solid #E5E7EB;white-space:nowrap;font-size:13px;cursor:pointer}.chip.active{background:#0B3D2E;color:#fff;border-color:#0B3D2E}
-.floorhead{margin:16px 14px 8px;font-size:13px;font-weight:800;color:#0B3D2E;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid #D4AF37;padding-bottom:4px}
 .tenant{background:#fff;margin:0 14px 12px;border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .tenant h3{margin:0;font-size:16px}.tenant p{margin:4px 0;color:#666;font-size:13px}
 .row{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 .bal{font-size:18px;font-weight:800}.bal.owing{color:#D92D20}.bal.paid{color:#0A7A42}
-.pill{font-size:11px;font-weight:700;padding:5px 9px;border-radius:20px;display:inline-block;margin:6px 4px 0 0}.pill.paid{background:#E6F4EC;color:#0E7A4D}.pill.unpaid{background:#FDECEC;color:#B42318}.pill.partial{background:#FFF4D6;color:#8A5A00}.pill.opening{background:#FFF4D6;color:#8A5A00}.pill.todo{background:#FDECEC;color:#B42318}.pill.done{background:#E6F4EC;color:#0E7A4D}.pill.credit{background:#E8F0FE;color:#1D4ED8}
-.btn{border:0;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer;font-size:14px}.btn-gold{background:#D4AF37;color:#0B3D2E}.btn-green{background:#0B3D2E;color:#fff}.btn-grey{background:#EEF2F0}.btn-red{background:#FEE4E2;color:#D92D20}.btn-wa{background:#E6F4EC;color:#0E7A4D}
+.btn{border:0;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer;font-size:14px}.btn-gold{background:#D4AF37;color:#0B3D2E}.btn-green{background:#0B3D2E;color:#fff}.btn-grey{background:#EEF2F0}.btn-red{background:#FEE4E2;color:#D92D20}
 .btns{display:flex;gap:8px;margin-top:12px}.btns .btn{flex:1}
-
-/* ☰ menu — one button, bottom-left, opens vertically */
-#menuBtn{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:50%;border:0;background:#0B3D2E;color:#fff;font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;z-index:50}
-#menuBackdrop{position:fixed;inset:0;display:none;z-index:40}
-#menuBackdrop.open{display:block}
-#menu{position:fixed;left:16px;bottom:calc(80px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:8px;z-index:45}
-#menu.open{display:flex}
-#menu button{border:0;background:#fff;border-radius:14px;padding:12px 18px;font-size:15px;font-weight:700;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.2);cursor:pointer;min-width:170px}
-
-/* Windows — centered, kept clear of the Netlify pill at the bottom */
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;z-index:60;padding:16px 16px 96px}
-.modal.open{display:flex}
-.sheet{background:#fff;width:100%;max-width:460px;max-height:100%;border-radius:20px;display:flex;flex-direction:column;overflow:hidden}
-.mhead{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid #EEE;flex:none}
-.mhead h3{flex:1;margin:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hbtn{border:0;background:#EEF2F0;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px;cursor:pointer}
-.mbody{padding:14px 18px;overflow:auto;flex:1}
-.mfoot{padding:12px 18px;border-top:1px solid #EEE;display:flex;gap:8px;flex-wrap:wrap;flex:none}
-.mfoot .btn{flex:1}
-
+.nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #E5E7EB;display:flex;padding:8px 0;z-index:20}.nav button{flex:1;border:0;background:none;font-size:12px;padding:6px}.nav button.active{color:#0B3D2E;font-weight:800}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;z-index:30}.modal.open{display:flex}.sheet{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:18px;max-height:85vh;overflow:auto}
 input,select,textarea{width:100%;padding:12px;border:1px solid #E5E7EB;border-radius:12px;margin:8px 0;font-size:15px}
-label{font-size:13px;color:#444}
-.ledger-row{display:flex;justify-content:space-between;gap:8px;padding:12px 0;border-bottom:1px solid #F0F0F0}.ledger-row b{font-size:14px}.ledger-row span{font-size:12px;color:#666}
+.ledger-row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #F0F0F0}.ledger-row b{font-size:14px}.ledger-row span{font-size:12px;color:#666}
 #login{position:fixed;inset:0;background:#0B3D2E;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;z-index:100;text-align:center}
 #login input{max-width:320px;text-align:center;font-size:20px;letter-spacing:4px}
 .offline{background:#FEE4E2;color:#D92D20;padding:10px;text-align:center;font-size:13px;display:none}
-.receipt{border:2px dashed #0B3D2E;padding:14px;border-radius:10px;background:#FFFBEB;font-size:14px;white-space:pre-line}
-.preview{background:#F0F7F3;border:1px solid #CFE6D9;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.5;white-space:pre-line;display:none;margin:6px 0}
-#loading{position:fixed;inset:0;background:rgba(255,255,255,.9);display:none;align-items:center;justify-content:center;flex-direction:column;z-index:90;font-weight:700}
-.spinner{width:44px;height:44px;border:4px solid #E5E7EB;border-top-color:#0B3D2E;border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:12px}@keyframes spin{to{transform:rotate(360deg)}}
-#errBox{background:#FEE4E2;border:1px solid #FECACA;padding:14px;margin:14px;border-radius:12px;display:none}
-.err-btn{margin-top:8px}
 </style></head>
 <body>
 
 <div id="login">
   <div style="font-size:48px">👑</div>
   <h1 style="margin:8px 0">TENANT IS <span style="color:#D4AF37">KING</span></h1>
-  <p style="opacity:.8">V14.4 • Same Database • Cloud Only</p>
+  <p style="opacity:.8">V14 • Cloud Only • Internet Required</p>
   <select id="role"><option value="landlord">Landlord</option><option value="caretaker">Caretaker</option></select>
   <input id="pin" type="password" placeholder="PIN" inputmode="numeric">
   <button class="btn btn-gold" style="width:100%;max-width:320px" onclick="doLogin()">Login →</button>
   <p id="loginErr" style="color:#FFB4B4"></p>
-  </div>
+  <p style="font-size:12px;opacity:.6">Demo: Landlord 1234 • Caretaker 1111</p>
+</div>
 
-<div id="loading"><div class="spinner"></div><div>Loading tenants... ⏳</div></div>
-<div id="offline" class="offline">⚠️ You're offline — Connect to internet. V14.4 needs internet.</div>
-<div id="errBox"><b>⚠️ Failed to load data</b><div id="errMsg" style="font-size:13px;margin-top:4px"></div><button class="btn btn-green err-btn" onclick="load()">🔄 Retry</button></div>
-
-<div class="top"><h1>👑 Tenant Is <span>KING</span></h1><p id="who">V14.4 • Supabase Cloud</p></div>
+<div id="offline" class="offline">⚠️ You're offline — Connect to internet to continue. V14 does not use local backup.</div>
+<div class="top"><h1>👑 Tenant Is <span>KING</span></h1><p id="who">V14 • Supabase Cloud Only</p></div>
 
 <div class="dash">
   <div class="card green"><small>Collected This Month</small><b id="statCollected">UGX 0</b></div>
   <div class="card red"><small>Outstanding</small><b id="statOwing">UGX 0</b></div>
-  <div class="card gold"><small>Units</small><b id="statCount">0</b></div>
+  <div class="card gold"><small>Tenants</small><b id="statCount">0 Active</b></div>
 </div>
 
-<div class="search"><input id="q" placeholder="🔍 Search tenant, unit, phone..." oninput="render()"></div>
-<div class="monthrow"><label>Month</label><input type="month" id="month" value="2026-11" onchange="render()"></div>
+<div class="search"><input id="q" placeholder="🔍 Search tenant, shop, unit..." oninput="render()"></div>
 <div class="chips">
   <div class="chip active" onclick="setFilter('all',this)">All</div>
-  <div class="chip" onclick="setFilter('owing',this)">🔴 Owes</div>
-  <div class="chip" onclick="setFilter('paid',this)">✅ Paid</div>
-  <div class="chip" onclick="setFilter('todo',this)">⏳ To Reconcile</div>
+  <div class="chip" onclick="setFilter('owing',this)">Owing</div>
+  <div class="chip" onclick="setFilter('paid',this)">Paid</div>
+  <div class="chip" onclick="setFilter('overdue',this)">Overdue</div>
 </div>
 <div id="list"></div>
-<div id="empty" style="text-align:center;padding:30px;color:#666;display:none">🎉 Nothing in this filter</div>
+<div id="empty" style="text-align:center;padding:30px;color:#666;display:none">🎉 All tenants paid!</div>
 
-<!-- ☰ one menu, bottom-left -->
-<div id="menuBackdrop" onclick="toggleMenu(false)"></div>
-<div id="menu">
-  <button onclick="menuGo('home')">🏠 Home</button>
-  <button onclick="menuGo('add')">➕ Add Unit</button>
-  <button onclick="menuGo('report')">📊 Report</button>
-  <button onclick="menuGo('logout')">🚪 Logout</button>
+<div class="nav">
+  <button class="active" onclick="showTab('home',this)">🏠<br>Home</button>
+  <button onclick="showTab('tenants',this)">👥<br>Tenants</button>
+  <button onclick="openAddTenant()">➕<br>Add Tenant</button>
+  <button onclick="openReports()">📊<br>Reports</button>
+  <button onclick="logout()">🚪<br>Logout</button>
 </div>
-<button id="menuBtn" onclick="toggleMenu()" aria-label="Menu">☰</button>
 
-<!-- History -->
-<div id="historyModal" class="modal" onclick="if(event.target===this)closeModal('historyModal')"><div class="sheet">
-  <div class="mhead"><button class="hbtn" onclick="goBack('historyModal')">← Back</button><h3 id="histTitle">History</h3><button class="hbtn" onclick="closeModal('historyModal')">✕</button></div>
-  <div class="mbody"><p id="histSub" style="color:#666;font-size:13px;margin-top:0"></p><div id="histList"></div></div>
-  <div class="mfoot"><button class="btn btn-green" onclick="openAddPayment('historyModal')">+ Add Payment</button><button class="btn btn-wa" onclick="whatsappCurrent()">📩 WhatsApp</button></div>
+<!-- HISTORY SHEET -->
+<div id="historyModal" class="modal"><div class="sheet">
+  <h3 id="histTitle" style="margin:0">History</h3><p id="histSub" style="color:#666;font-size:13px"></p>
+  <div id="histList"></div>
+  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn btn-green" style="flex:1" onclick="openAddPayment()">+ Add Payment</button><button class="btn btn-grey" style="flex:1" onclick="closeModal('historyModal')">Close</button></div>
 </div></div>
 
-<!-- Payment -->
-<div id="payModal" class="modal" onclick="if(event.target===this)closeModal('payModal')"><div class="sheet">
-  <div class="mhead"><button class="hbtn" onclick="goBack('payModal')">← Back</button><h3 id="payTitle">Add Payment</h3><button class="hbtn" onclick="closeModal('payModal')">✕</button></div>
-  <div class="mbody">
-    <label>Amount (UGX) — must be &gt; 0</label><input id="payAmount" type="number" placeholder="1500000" min="1" oninput="updatePreview()">
-    <label id="payRentLabel">Monthly Rent (UGX) — editable</label><input id="payRent" type="number" min="0" oninput="updatePreview()">
-    <label>Date</label><input id="payDate" type="date">
-    <label>Type</label><select id="payType" onchange="updatePreview()"><option value="PAYMENT">Payment (reduces balance)</option><option value="CHARGE">Extra Charge / Penalty (increases balance)</option></select>
-    <label>Reference / Method / Note</label><input id="payNote" placeholder="Cash, Mobile Money, Ref...">
-    <div id="payPreview" class="preview"></div>
-    <p style="font-size:12px;color:#666;text-align:center">Payments clear arrears first, then each month in order. Anything left that can't cover a full month stays as Credit. A rent change affects the selected month and later months only. Landlord only can Edit.</p>
-  </div>
-  <div class="mfoot"><button class="btn btn-green" onclick="savePayment()">Save to Cloud ☁️</button><button class="btn btn-grey" onclick="closeModal('payModal')">Cancel</button></div>
+<!-- PAYMENT SHEET -->
+<div id="payModal" class="modal"><div class="sheet">
+  <h3 id="payTitle">Add Payment</h3>
+  <input type="hidden" id="payId">
+  <label>Amount (UGX)</label><input id="payAmount" type="number" placeholder="1500000">
+  <label>Date</label><input id="payDate" type="date">
+  <label>Type</label><select id="payType"><option value="payment">Payment</option><option value="charge">Charge / Rent</option></select>
+  <label>Method / Note</label><input id="payNote" placeholder="Cash, Mobile Money, Correction...">
+  <div style="display:flex;gap:8px"><button class="btn btn-green" style="flex:1" onclick="savePayment()">Save to Cloud ☁️</button><button class="btn btn-grey" onclick="closeModal('payModal')">Cancel</button></div>
+  <button id="deleteBtn" class="btn btn-red" style="width:100%;margin-top:10px;display:none" onclick="deletePayment()">🗑️ Delete This Entry</button>
+  <p style="font-size:12px;color:#666;text-align:center">Landlord only can Edit / Delete. Saved directly to Supabase.</p>
 </div></div>
 
-<!-- Add unit -->
-<div id="unitModal" class="modal" onclick="if(event.target===this)closeModal('unitModal')"><div class="sheet">
-  <div class="mhead"><button class="hbtn" onclick="goBack('unitModal')">← Back</button><h3 id="unitTitle">Add Unit / Tenant</h3><button class="hbtn" onclick="closeModal('unitModal')">✕</button></div>
-  <div class="mbody">
-    <input id="tCode" placeholder="Unit Code e.g. M1-003/4">
-    <input id="tFloor" placeholder="Floor e.g. Ground Floor / First Floor">
-    <input id="tRent" type="number" placeholder="Monthly Rent UGX" min="0">
-    <select id="tStatus"><option value="Occupied">Occupied</option><option value="Vacant">Vacant</option><option value="No-Rent">No-Rent</option></select>
-    <input id="tName" placeholder="Tenant / Shop Name e.g. No Stress Bar">
-    <input id="tPhone" placeholder="Phone e.g. 0770...">
-    <input id="tBusiness" placeholder="Business Type e.g. Bar">
-    <input id="tOpening" type="number" placeholder="Opening Arrears BEFORE Oct 2026 (0 if none)" min="0">
-    <p id="unitErr" style="color:#D92D20;font-size:13px"></p>
-  </div>
-  <div class="mfoot"><button class="btn btn-green" onclick="saveUnit()">Save</button><button class="btn btn-grey" onclick="closeModal('unitModal')">Cancel</button></div>
-</div></div>
-
-<!-- Receipt -->
-<div id="receiptModal" class="modal" onclick="if(event.target===this)closeModal('receiptModal')"><div class="sheet">
-  <div class="mhead"><button class="hbtn" onclick="goBack('receiptModal')">← Back</button><h3>Receipt</h3><button class="hbtn" onclick="closeModal('receiptModal')">✕</button></div>
-  <div class="mbody"><div class="receipt" id="receiptBody"></div></div>
-  <div class="mfoot"><button class="btn btn-wa" onclick="whatsappReceipt()">📩 Send Receipt</button><button class="btn btn-grey" onclick="closeModal('receiptModal')">Close</button></div>
-</div></div>
-
-<!-- Report -->
-<div id="reportModal" class="modal" onclick="if(event.target===this)closeModal('reportModal')"><div class="sheet">
-  <div class="mhead"><button class="hbtn" onclick="goBack('reportModal')">← Back</button><h3>📊 Report - <span id="reportMonth"></span></h3><button class="hbtn" onclick="closeModal('reportModal')">✕</button></div>
-  <div class="mbody"><div id="reportBody" style="white-space:pre-line;font-size:14px;line-height:1.5;background:#fff;border:1px solid #eee;border-radius:12px;padding:14px"></div></div>
-  <div class="mfoot"><button class="btn btn-wa" onclick="shareReportWhatsApp()">📩 WhatsApp Report</button><button class="btn btn-grey" onclick="closeModal('reportModal')">Close</button></div>
+<!-- ADD TENANT -->
+<div id="tenantModal" class="modal"><div class="sheet">
+  <h3>Add Tenant</h3>
+  <input id="tName" placeholder="Tenant / Shop Name e.g. No Stress Bar">
+  <input id="tUnit" placeholder="Unit / Shop No. e.g. Shop 4">
+  <input id="tPhone" placeholder="Phone e.g. 0770...">
+  <input id="tRent" type="number" placeholder="Monthly Rent UGX">
+  <div style="display:flex;gap:8px"><button class="btn btn-green" style="flex:1" onclick="saveTenant()">Save Tenant</button><button class="btn btn-grey" onclick="closeModal('tenantModal')">Cancel</button></div>
 </div></div>
 
 <script>
-// ===== CONFIG — SAME SUPABASE PROJECT AS V14.3 (data is never touched by version changes) =====
+// ===== CONFIG - REPLACE THESE =====
 const SUPABASE_URL = "https://wgraofwzdcvdptryldlt.supabase.co";
 const SUPABASE_KEY = "sb_publishable_py82rsQRNz_z5Cx6-x_1Kw_NfF5wLPd";
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// CHANGE PINS HERE
+const PINS = { landlord:"1234", caretaker:"1111" };
 
-if (!SUPABASE_URL || SUPABASE_URL.includes("PASTE_YOUR_SUPABASE_URL_HERE")) {
-  document.body.innerHTML = "<div style='padding:24px;font-family:system-ui'><h2>⚠️ Setup Missing</h2><p>Paste your Supabase URL in the file.</p></div>";
-  throw new Error("Supabase URL is missing.");
-}
-if (!SUPABASE_KEY || SUPABASE_KEY.includes("PASTE_YOUR_SUPABASE_ANON_KEY_HERE")) {
-  document.body.innerHTML = "<div style='padding:24px;font-family:system-ui'><h2>⚠️ Setup Missing</h2><p>Paste your Supabase ANON key. Use ANON / Publishable key, NOT service_role.</p></div>";
-  throw new Error("Supabase anon key is missing.");
-}
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
-
-const PINS = { landlord:"1234", caretaker:"1111" }; // Quick lock only - NOT real security
-const START_MONTH = "2026-10";
-let role="landlord", units=[], tenants=[], tenancies=[], ledger=[], filter="all", currentUnit=null, editingId=null, lastPayment=null, lastReportText="";
-
-function esc(s){ return String(s||"").replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function fmt(n){ return "UGX " + Number(n||0).toLocaleString(); }   // already includes "UGX "
-function uid(p){ return p+'-'+Date.now()+'-'+Math.floor(Math.random()*10000); }
-function monthIndex(m){ if(!/^\d{4}-\d{2}$/.test(m||"")) return 0; const [y,mo]=m.split('-').map(Number); return y*12+mo; }
-function addMonth(m,n){ let [y,mo]=m.split('-').map(Number); mo+=n; y+=Math.floor((mo-1)/12); mo=(((mo-1)%12)+12)%12+1; return `${y}-${String(mo).padStart(2,'0')}`; }
-function monthLabel(m){ const [y,mo]=m.split('-').map(Number); return new Date(y,mo-1,1).toLocaleString('en-GB',{month:'short',year:'numeric'}); }
-function monthsList(upto){ if(!/^\d{4}-\d{2}$/.test(upto||"")) upto="2026-11"; const list=[]; let cur=START_MONTH; let guard=0; while(monthIndex(cur)<=monthIndex(upto) && guard<120){ list.push(cur); cur=addMonth(cur,1); guard++; } return list; }
-
-function requireLandlord(){ if(role!=="landlord") throw new Error("Only the landlord can edit entries."); }
-function showLoading(on){ document.getElementById('loading').style.display=on?'flex':'none'; }
-function showError(msg){ const b=document.getElementById('errBox'); b.style.display='block'; document.getElementById('errMsg').textContent=msg; }
-function hideError(){ document.getElementById('errBox').style.display='none'; }
-
-function doLogin(){
-  const r=document.getElementById('role').value, pin=document.getElementById('pin').value;
-  if(pin===PINS[r]){ role=r; document.getElementById('login').style.display='none'; document.getElementById('who').textContent=(r==='landlord'?'Landlord':'Caretaker')+' • V14.4 • '+new Date().toLocaleDateString(); load(); }
-  else document.getElementById('loginErr').textContent="Wrong PIN";
-}
-function logout(){ location.reload(); }
-function setFilter(f,el){ filter=f; document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active')); if(el) el.classList.add('active'); render(); }
-
-// ----- ☰ menu -----
-function toggleMenu(force){
-  const open = (typeof force==='boolean') ? force : !document.getElementById('menu').classList.contains('open');
-  document.getElementById('menu').classList.toggle('open',open);
-  document.getElementById('menuBackdrop').classList.toggle('open',open);
-  document.getElementById('menuBtn').textContent = open ? '✕' : '☰';
-}
-function menuGo(what){
-  toggleMenu(false);
-  if(what==='home'){ document.getElementById('q').value=''; setFilter('all',document.querySelector('.chip')); window.scrollTo({top:0,behavior:'smooth'}); }
-  else if(what==='add') openAddUnit();
-  else if(what==='report') openReports();
-  else if(what==='logout') logout();
-}
-
-// ----- windows -----
-function closeModal(id){ document.getElementById(id).classList.remove('open'); }
-function goBack(id){ const el=document.getElementById(id); const from=el.dataset.from||''; closeModal(id); if(from==='historyModal' && currentUnit) openHistory(currentUnit.id); }
-
-function openAddUnit(){ try{ requireLandlord(); }catch(e){ return alert(e.message); } document.getElementById('unitTitle').textContent="Add Unit / Tenant"; ['tCode','tFloor','tRent','tName','tPhone','tBusiness','tOpening'].forEach(id=>document.getElementById(id).value=''); document.getElementById('tStatus').value='Occupied'; document.getElementById('unitErr').textContent=''; document.getElementById('unitModal').classList.add('open'); }
-
-function getTenancy(unitId){ return tenancies.find(t=>t.unit_id===unitId && !t.end_date) || null; }
-function getTenant(unitId){ const tc=getTenancy(unitId); return tc ? tenants.find(x=>x.id===tc.tenant_id) : null; }
-function getView(unit){
-  const tc=getTenancy(unit.id); const tn=tc ? tenants.find(x=>x.id===tc.tenant_id) : null;
-  return { tenancy:tc, tenant:tn, name:tn?.name||'', phone:tn?.phone||'', business:tn?.business_type||'', opening:Number(tc?.opening_arrears||0), reconciled: tc ? !!tc.opening_reconciled : true };
-}
-
-// ----- Floor order: Ground → First → Second → Third -----
-function floorRank(f){
-  const s=(f||'').toLowerCase();
-  if(/basement/.test(s)) return -1;
-  if(/ground/.test(s)) return 0;
-  if(/first|1st|\b1\b/.test(s)) return 1;
-  if(/second|2nd|\b2\b/.test(s)) return 2;
-  if(/third|3rd|\b3\b/.test(s)) return 3;
-  if(/fourth|4th|\b4\b/.test(s)) return 4;
-  return 99;
-}
-
-// ----- Smart allocation (computed from the ledger; nothing extra is stored) -----
-// Order: opening arrears → extra charges → each month from Oct 2026 → later months (full months only) → leftover = Credit
-// Rent for a given month: base rent_amount, then forward-only changes stored in units.rent_history = [{from:'YYYY-MM', amount:N}]
-function rentHistory(unit){ return Array.isArray(unit.rent_history) ? unit.rent_history : []; }
-function rentAt(unit, m, opts){
-  opts=opts||{};
-  let hist=rentHistory(unit);
-  if(opts.rentOverride!=null && opts.overrideFrom) hist=hist.filter(h=>h.from!==opts.overrideFrom).concat([{from:opts.overrideFrom,amount:Number(opts.rentOverride)}]);
-  let r=Number(unit.rent_amount||0);
-  [...hist].sort((a,b)=>monthIndex(a.from)-monthIndex(b.from)).forEach(h=>{ if(monthIndex(h.from)<=monthIndex(m)) r=Number(h.amount||0); });
-  return r;
-}
-function allocate(unit, month, opts){
-  opts=opts||{};
-  if(!/^\d{4}-\d{2}$/.test(month||"")) month="2026-11";
-  const zero={rent:0,paidThisMonth:0,appliedThisMonth:0,balance:0,opening:0,extraCharge:0,totalPaid:0,totalDue:0,credit:0,ahead:0,prepaidThrough:null,rows:[]};
-  if(unit.status!=='Occupied') rel('reportModal')">✕</button></div>
-  <div class="mbody"><div id="reportBody" style="white-space:pre-line;font-size:14px;line-height:1.5;background:#fff;border:1px solid #eee;border-radius:12px;padding:14px"></div></div>
-  <div class="mfoot"><button class="btn btn-wa" onclick="shareReportWhatsApp()">📩 WhatsApp Report</button><button class="btn btn-grey" onclick="closeModal('reportModal')">Close</button></div>
-</div></div>
-
-<script>
-// ===== CONFIG — SAME SUPABASE PROJECT AS V14.3 (data is never touched by version changes) =====
-const SUPABASE_URL = "https://wgraofwzdcvdptryldlt.supabase.co";
-const SUPABASE_KEY = "sb_publishable_py82rsQRNz_z5Cx6-x_1Kw_NfF5wLPd";
-
-if (!SUPABASE_URL || SUPABASE_URL.includes("PASTE_YOUR_SUPABASE_URL_HERE")) {
-  document.body.innerHTML = "<div style='padding:24px;font-family:system-ui'><h2>⚠️ Setup Missing</h2><p>Paste your Supabase URL in the file.</p></div>";
-  throw new Error("Supabase URL is missing.");
-}
-if (!SUPABASE_KEY || SUPABASE_KEY.includes("PASTE_YOUR_SUPABASE_ANON_KEY_HERE")) {
-  document.body.innerHTML = "<div style='padding:24px;font-family:system-ui'><h2>⚠️ Setup Missing</h2><p>Paste your Supabase ANON key. Use ANON / Publishable key, NOT service_role.</p></div>";
-  throw new Error("Supabase anon key is missing.");
-}
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
-
-const PINS = { landlord:"1234", caretaker:"1111" }; // Quick lock only - NOT real security
-const START_MONTH = "2026-10";
-let role="landlord", units=[], tenants=[], tenancies=[], ledger=[], filter="all", currentUnit=null, editingId=null, lastPayment=null, lastReportText="";
-
-function esc(s){ return String(s||"").replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function fmt(n){ return "UGX " + Number(n||0).toLocaleString(); }   // already includes "UGX "
-function uid(p){ return p+'-'+Date.now()+'-'+Math.floor(Math.random()*10000); }
-function monthIndex(m){ if(!/^\d{4}-\d{2}$/.test(m||"")) return 0; const [y,mo]=m.split('-').map(Number); return y*12+mo; }
-function addMonth(m,n){ let [y,mo]=m.split('-').map(Number); mo+=n; y+=Math.floor((mo-1)/12); mo=(((mo-1)%12)+12)%12+1; return `${y}-${String(mo).padStart(2,'0')}`; }
-function monthLabel(m){ const [y,mo]=m.split('-').map(Number); return new Date(y,mo-1,1).toLocaleString('en-GB',{month:'short',year:'numeric'}); }
-function monthsList(upto){ if(!/^\d{4}-\d{2}$/.test(upto||"")) upto="2026-11"; const list=[]; let cur=START_MONTH; let guard=0; while(monthIndex(cur)<=monthIndex(upto) && guard<120){ list.push(cur); cur=addMonth(cur,1); guard++; } return list; }
-
-function requireLandlord(){ if(role!=="landlord") throw new Error("Only the landlord can edit entries."); }
-function showLoading(on){ document.getElementById('loading').style.display=on?'flex':'none'; }
-function showError(msg){ const b=document.getElementById('errBox'); b.style.display='block'; document.getElementById('errMsg').textContent=msg; }
-function hideError(){ document.getElementById('errBox').style.display='none'; }
-
-function doLogin(){
-  const r=document.getElementById('role').value, pin=document.getElementById('pin').value;
-  if(pin===PINS[r]){ role=r; document.getElementById('login').style.display='none'; document.getElementById('who').textContent=(r==='landlord'?'Landlord':'Caretaker')+' • V14.4 • '+new Date().toLocaleDateString(); load(); }
-  else document.getElementById('loginErr').textContent="Wrong PIN";
-}
-function logout(){ location.reload(); }
-function setFilter(f,el){ filter=f; document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active')); if(el) el.classList.add('active'); render(); }
-
-// ----- ☰ menu -----
-function toggleMenu(force){
-  const open = (typeof force==='boolean') ? force : !document.getElementById('menu').classList.contains('open');
-  document.getElementById('menu').classList.toggle('open',open);
-  document.getElementById('menuBackdrop').classList.toggle('open',open);
-  document.getElementById('menuBtn').textContent = open ? '✕' : '☰';
-}
-function menuGo(what){
-  toggleMenu(false);
-  if(what==='home'){ document.getElementById('q').value=''; setFilter('all',document.querySelector('.chip')); window.scrollTo({top:0,behavior:'smooth'}); }
-  else if(what==='add') openAddUnit();
-  else if(what==='report') openReports();
-  else if(what==='logout') logout();
-}
-
-// ----- windows -----
-function closeModal(id){ document.getElementById(id).classList.remove('open'); }
-function goBack(id){ const el=document.getElementById(id); const from=el.dataset.from||''; closeModal(id); if(from==='historyModal' && currentUnit) openHistory(currentUnit.id); }
-
-function openAddUnit(){ try{ requireLandlord(); }catch(e){ return alert(e.message); } document.getElementById('unitTitle').textContent="Add Unit / Tenant"; ['tCode','tFloor','tRent','tName','tPhone','tBusiness','tOpening'].forEach(id=>document.getElementById(id).value=''); document.getElementById('tStatus').value='Occupied'; document.getElementById('unitErr').textContent=''; document.getElementById('unitModal').classList.add('open'); }
-
-function getTenancy(unitId){ return tenancies.find(t=>t.unit_id===unitId && !t.end_date) || null; }
-function getTenant(unitId){ const tc=getTenancy(unitId); return tc ? tenants.find(x=>x.id===tc.tenant_id) : null; }
-function getView(unit){
-  const tc=getTenancy(unit.id); const tn=tc ? tenants.find(x=>x.id===tc.tenant_id) : null;
-  return { tenancy:tc, tenant:tn, name:tn?.name||'', phone:tn?.phone||'', business:tn?.business_type||'', opening:Number(tc?.opening_arrears||0), reconciled: tc ? !!tc.opening_reconciled : true };
-}
-
-// ----- Floor order: Ground → First → Second → Third -----
-function floorRank(f){
-  const s=(f||'').toLowerCase();
-  if(/basement/.test(s)) return -1;
-  if(/ground/.test(s)) return 0;
-  if(/first|1st|\b1\b/.test(s)) return 1;
-  if(/second|2nd|\b2\b/.test(s)) return 2;
-  if(/third|3rd|\b3\b/.test(s)) return 3;
-  if(/fourth|4th|\b4\b/.test(s)) return 4;
-  return 99;
-}
-
-// ----- Smart allocation (computed from the ledger; nothing extra is stored) -----
-// Order: opening arrears → extra charges → each month from Oct 2026 → later months (full months only) → leftover = Credit
-// Rent for a given month: base rent_amount, then forward-only changes stored in units.rent_history = [{from:'YYYY-MM', amount:N}]
-function rentHistory(unit){ return Array.isArray(unit.rent_history) ? unit.rent_history : []; }
-function rentAt(unit, m, opts){
-  opts=opts||{};
-  let hist=rentHistory(unit);
-  if(opts.rentOverride!=null && opts.overrideFrom) hist=hist.filter(h=>h.from!==opts.overrideFrom).concat([{from:opts.overrideFrom,amount:Number(opts.rentOverride)}]);
-  let r=Number(unit.rent_amount||0);
-  [...hist].sort((a,b)=>monthIndex(a.from)-monthIndex(b.from)).forEach(h=>{ if(monthIndex(h.from)<=monthIndex(m)) r=Number(h.amount||0); });
-  return r;
-}
-function allocate(unit, month, opts){
-  opts=opts||{};
-  if(!/^\d{4}-\d{2}$/.test(month||"")) month="2026-11";
-  const zero={rent:0,paidThisMonth:0,balance:0,opening:0,extraCharge:0,totalPaid:0,totalDue:0,credit:0,ahead:0,prepaidThrough:null,rows:[]};
-  if(unit.status!=='Occupied') return zero;
-  const move('active')); if(el) el.classList.add('active'); render(); } // ----- ☰ menu ----- function toggleMenu(force){ const open = (typeof force==='boolean') ? force : !document.getElementById('menu').classList.contains('open'); document.getElementById('menu').classList.toggle('open',open); document.getElementById('menuBackdrop').classList.toggle('open',open); document.getElementById('menuBtn').textContent = open ? '✕' : '☰'; } function menuGo(what){ toggleMenu(false); if(what==='home'){ document.getElementById('q').value=''; setFilter('all',document.querySelector('.chip')); window.scrollTo({top:0,behavior:'smooth'}); } else if(what==='add') openAddUnit(); else if(what==='report') openReports(); else if(what==='logout') logout(); } // ----- windows ----- function closeModal(id){ document.getElementById(id).classList.remove('open'); } function goBack(id){ const el=document.getElementById(id); const from=el.dataset.from||''; closeModal(id); if(from==='historyModal' && currentUnit) openHistory(currentUnit.id); } function openAddUnit(){ try{ requireLandlord(); }catch(e){ return alert(e.message); } document.getElementById('unitTitle').textContent="Add Unit / Tenant"; ['tCode','tFloor','tRent','tName','tPhone','tBusiness','tOpening'].forEach(id=>document.getElementById(id).value=''); document.getElementById('tStatus').value='Occupied'; document.getElementById('unitErr').textContent=''; document.getElementById('unitModal').classList.add('open'); } function getTenancy(unitId){ return tenancies.find(t=>t.unit_id===unitId && !t.end_date) || null; } function getTenant(unitId){ const tc=getTenancy(unitId); return tc ? tenants.find(x=>x.id===tc.tenant_id) : null; } function getView(unit){ const tc=getTenancy(unit.id); const tn=tc ? tenants.find(x=>x.id===tc.tenant_id) : null; return { tenancy:tc, tenant:tn, name:tn?.name||'', phone:tn?.phone||'', business:tn?.business_type||'', opening:Number(tc?.opening_arrears||0), reconciled: tc ? !!tc.opening_reconciled : true }; } // ----- Floor order: Ground → First → Second → Third ----- function floorRank(f){ const s=(f||'').toLowerCase(); if(/basement/.test(s)) return -1; if(/ground/.test(s)) return 0; if(/first|1st|\b1\b/.test(s)) return 1; if(/second|2nd|\b2\b/.test(s)) return 2; if(/third|3rd|\b3\b/.test(s)) return 3; if(/fourth|4th|\b4\b/.test(s)) return 4; return 99; } // ----- Smart allocation (computed from the ledger; nothing extra is stored) ----- // Order: opening arrears → extra charges → each month from Oct 2026 → later months (full months only) → leftover = Credit // Rent for a given month: base rent_amount, then forward-only changes stored in units.rent_history = [{from:'YYYY-MM', amount:N}] function rentHistory(unit){ return Array.isArray(unit.rent_history) ? unit.rent_history : []; } function rentAt(unit, m, opts){ opts=opts||{}; let hist=rentHistory(unit); if(opts.rentOverride!=null && opts.overrideFrom) hist=hist.filter(h=>h.from!==opts.overrideFrom).concat([{from:opts.overrideFrom,amount:Number(opts.rentOverride)}]); let r=Number(unit.rent_amount||0); [...hist].sort((a,b)=>monthIndex(a.from)-monthIndex(b.from)).forEach(h=>{ if(monthIndex(h.from)<=monthIndex(m)) r=Number(h.amount||0); }); return r; } function allocate(unit, month, opts){ opts=opts||{}; if(!/^\d{4}-\d{2}$/.test(month||"")) month="2026-11"; const zero={rent:0,paidThisMonth:0,balance:0,opening:0,extraCharge:0,totalPaid:0,totalDue:0,credit:0,ahead:0,prepaidThrough:null,rows:[]}; if(unit.status!=='Occupied') return zero; const v=getView(unit); const opening=v.opening; const rentOf=(m)=>rentAt(unit,m,opts); const rent=rentOf(month); const months=monthsList(month); let extraCharge=0, totalPaid=Number(opts.extraPaid||0), paidThisMonth=0; ledger.filter(e=>e.unit_id===unit.id).forEach(e=>{ const amt=Number(e.amount||0); if(e.type==='CHARGE') extraCharge+=amt; if(e.type==='PAYMENT'){ totalPaid+=Math.abs(amt); if(e.month===month) paidThisMonth+=Math.abs(amt); } }); const totalDue=opening+months.reduce((x,m)=>x+rentOf(m),0)+extraCharge; let pool=totalPaid; const rows=[]; const take=(key,label,due,future)=>{ const paid=Math.min(pool,due); pool-=paid; rows.push({key,label,due,paid,future:!!future}); }; if(opening>0) take('opening','Opening arrears',opening); if(extraCharge>0) take('charges','Extra charges',extraCharge); months.forEach(m=>take('m:'+m, monthLabel(m)+' rent', rentOf(m))); let prepaidThrough=null; { let m=months.length?months[months.length-1]:month; let g=0; while(g<60){ const nm=addMonth(m,1); const r=rentOf(nm); if(!(r>0) || pool<r) break; m=nm; take('m:'+m, monthLabel(m)+' rent', r, true); prepaidThrough=m; g++; } } const balance=totalDue-totalPaid; return {rent,paidThisMonth,balance,opening,extraCharge,totalPaid,totalDue,credit:pool,ahead:Math.max(-balance,0),prepaidThrough,rows}; } function calc(unit, month){ return allocate(unit, month); } function aheadText(c){ if(c.balance>0 || c.ahead<=0) return ''; const p=[]; if(c.prepaidThrough) p.push('Prepaid through '+monthLabel(c.prepaidThrough)); if(c.credit>0) p.push('Credit '+fmt(c.credit)); return p.join(' • '); } function allocLines(unit, month, rent, delta){ if(!(delta>0)) return []; const b=allocate(unit,month,{rentOverride:rent,overrideFrom:month}), a=allocate(unit,month,{rentOverride:rent,overrideFrom:month,extraPaid:delta}); const bm={}; b.rows.forEach(r=>bm[r.key]=r.paid); const lines=[]; a.rows.forEach(r=>{ const d=r.paid-(bm[r.key]||0); if(d>0) lines.push(`• ${r.label}: ${fmt(d)}${r.paid>=r.due?(r.future?' ✓ prepaid':' ✓ cleared'):' (part)'}`); }); if(a.credit>0) lines.push(`• Credit held: ${fmt(a.credit)}`); return lines; } function paymentDelta(amount){ if(!editingId) return amount; const old=ledger.find(x=>x.id===editingId); if(old && old.type==='PAYMENT') return amount-Math.abs(Number(old.amount||0)); return null; } function updatePreview(){ const box=document.getElementById('payPreview'); if(!currentUnit){ box.style.display='none'; return; } const type=document.getElementById('payType').value; const amount=Number(document.getElementById('payAmount').value); const rent=Number(document.getElementById('payRent').value); const month=document.getElementById('month').value||"2026-11"; const delta=paymentDelta(amount); if(type!=='PAYMENT' || !(amount>0) || !Number.isFinite(rent) || rent<0 || delta===null){ box.style.display='none'; return; } const lines=allocLines(currentUnit,month,rent,delta); if(!lines.length){ box.style.display='none'; return; } box.textContent="This payment will go to:\n"+lines.join("\n"); box.style.display='block'; } async function load(){ if(!navigator.onLine){ document.getElementById('offline').style.display='block'; return; } document.getElementById('offline').style.display='none'; hideError(); showLoading(true); try{ const [u,t,tc,l]=await Promise.all([ sb.from('units').select('*').order('code'), sb.from('tenants').select('*').order('name'), sb.from('tenancies').select('*'), sb.from('ledger').select('*').order('date',{ascending:false}) ]); if(u.error) throw u.error; if(t.error) throw t.error; if(tc.error) throw tc.error; if(l.error) throw l.error; units=u.data||[]; tenants=t.data||[]; tenancies=tc.data||[]; ledger=l.data||[]; render(); }catch(err){ console.error(err); showError("Data failed to load: "+(err.message||err)+". Check internet, Supabase URL/key, and RLS policies."); } finally{ showLoading(false); } } function render(){ const month=document.getElementById('month').value||"2026-11"; const q=(document.getElementById('q').value||'').toLowerCase(); let collectedThisMonth=0, owing=0; units.forEach(u=>{ if(u.status!=='Occupied') return; const c=calc(u,month); if(c.balance>0) owing+=c.balance; collectedThisMonth+=c.paidThisMonth; }); document.getElementById('statCollected').textContent=fmt(collectedThisMonth); document.getElementById('statOwing').textContent=fmt(owing); document.getElementById('statCount').textContent=units.length+" Units • "+units.filter(u=>u.status==='Occupied').length+" Occupied"; const list=document.getElementById('list'); list.innerHTML=""; let shown=0, lastFloor=null; const sorted=[...units].sort((a,b)=> floorRank(a.floor)-floorRank(b.floor) || (a.floor||'').toLowerCase().localeCompare((b.floor||'').toLowerCase()) || (a.code||'').localeCompare(b.code||'',undefined,{numeric:true})); sorted.forEach(u=>{ const v=getView(u); const c=calc(u,month); if(q && !( (v.name+' '+u.code+' '+v.phone+' '+v.business).toLowerCase().includes(q))) return; if(filter==='owing' && !(u.status==='Occupied' && c.balance>0)) return; if(filter==='paid' && !(u.status==='Occupied' && c.balance<=0)) return; if(filter==='todo' && !(u.status==='Occupied' && !v.reconciled)) return; shown++; const fkey=(u.floor||'Other').trim().toLowerCase(); if(fkey!==lastFloor){ lastFloor=fkey; const h=document.createElement('div'); h.className='floorhead'; h.textContent=(u.floor||'Other').trim(); list.appendChild(h); } const balClass = u.status!=='Occupied' ? 'paid' : c.balance>0 ? 'owing' : 'paid'; const balText = u.status!=='Occupied' ? '—' : (c.balance>0 ? fmt(c.balance)+' Owing' : 'Paid 🎉'); let pills=""; if(u.status==='Occupied'){ const thisRow=c.rows.find(r=>r.key==='m:'+month); const part = c.balance>0 && thisRow && thisRow.paid>0; pills+=`<span class="pill ${c.balance<=0?'paid':(part?'partial':'unpaid')}">${c.balance<=0?'PAID IN FULL':(part?'PARTIAL':'UNPAID')}</span>`; if(c.prepaidThrough) pills+=`<span class="pill credit">Prepaid to ${monthLabel(c.prepaidThrough)}</span>`; if(c.balance<=0 && c.credit>0) pills+=`<span class="pill credit">Credit ${fmt(c.credit)}</span>`; if(c.opening>0) pills+=`<span class="pill opening">Opening ${fmt(c.opening)}</span>`; pills+= v.reconciled ? `<span class="pill done">✓ Reconciled</span>` : `<span class="pill todo">⏳ Not Reconciled</span>`; } else pills+=`<span class="pill">${esc(u.status).toUpperCase()}</span>`; const div=document.createElement('div'); div.className='tenant'; div.innerHTML=`<h3>${esc(v.name||'No Tenant')}</h3><p>${esc(u.code)} • ${esc(u.floor||'')} ${v.business?'• '+esc(v.businwhite-space:pre-line;font-size:14px;line-height:1.5;background:#fff;border:1px solid #eee;border-radius:12px;padding:14px"></div>
-  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-wa" style="flex:1" onclick="shareReportWhatsApp()">📩 WhatsApp Report</button><button class="btn btn-grey" onclick="closeModal('reportModal')">Close</button></div>
-</div></div>
-
-<script>
-// ===== CONFIG - PASTE YOUR KEYS =====
-const SUPABASE_URL = "https://wgraofwzdcvdptryldlt.supabase.co";
-const SUPABASE_KEY = "sb_publishable_py82rsQRNz_z5Cx6-x_1Kw_NfF5wLPd";
-
-// 1) Validate config before creating client
-if (!SUPABASE_URL || SUPABASE_URL.includes("PASTE_YOUR_SUPABASE_URL_HERE")) {
-  document.body.innerHTML = "<div style='padding:24px;font-family:system-ui'><h2>⚠️ Setup Missing</h2><p>Paste your Supabase URL in the file where it says PASTE_YOUR_SUPABASE_URL_HERE</p><p>Supabase Dashboard > Project Settings > API > Project URL</p></div>";
-  throw new Error("Supabase URL is missing.");
-}
-if (!SUPABASE_KEY || SUPABASE_KEY.includes("PASTE_YOUR_SUPABASE_ANON_KEY_HERE")) {
-  document.body.innerHTML = "<div style='padding:24px;font-family:system-ui'><h2>⚠️ Setup Missing</h2><p>Paste your Supabase ANON key where it says PASTE_YOUR_SUPABASE_ANON_KEY_HERE</p><p>Use ANON / Publishable key, NOT service_role.</p></div>";
-  throw new Error("Supabase anon key is missing.");
-}
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
-
-const PINS = { landlord:"1234", caretaker:"1111" }; // Quick lock only - NOT real security. Real security = RLS + Auth in V14.4
-const START_MONTH = "2026-10";
-let role="landlord", units=[], tenants=[], tenancies=[], ledger=[], filter="all", currentUnit=null, editingId=null, lastPayment=null, lastReportText="";
-
-function esc(s){ return String(s||"").replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+let role="landlord", tenants=[], ledger=[], filter="all", currentTenant=null, editingId=null;
 function fmt(n){ return "UGX " + Number(n||0).toLocaleString(); }
-function uid(p){ return p+'-'+Date.now()+'-'+Math.floor(Math.random()*10000); }
-function monthIndex(m){ if(!/^\d{4}-\d{2}$/.test(m||"")) return 0; const [y,mo]=m.split('-').map(Number); return y*12+mo; }
-function monthsList(upto){ if(!/^\d{4}-\d{2}$/.test(upto||"")) upto="2026-11"; const list=[]; let cur=START_MONTH; let guard=0; while(monthIndex(cur)<=monthIndex(upto) && guard<120){ list.push(cur); let [y,mo]=cur.split('-').map(Number); mo++; if(mo>12){mo=1;y++;} cur=`${y}-${String(mo).padStart(2,'0')}`; guard++; } return list; }
-
-// 2) Never trust client-side role alone
-function requireLandlord(){ if(role!=="landlord") throw new Error("Only the landlord can edit or delete entries."); }
-function showLoading(on){ document.getElementById('loading').style.display=on?'flex':'none'; }
-function showError(msg){ const b=document.getElementById('errBox'); b.style.display='block'; document.getElementById('errMsg').textContent=msg; }
-function hideError(){ document.getElementById('errBox').style.display='none'; }
-
 function doLogin(){
   const r=document.getElementById('role').value, pin=document.getElementById('pin').value;
-  if(pin===PINS[r]){ role=r; document.getElementById('login').style.display='none'; document.getElementById('who').textContent=(r==='landlord'?'Landlord':'Caretaker')+' • V14.3 • '+new Date().toLocaleDateString(); load(); }
+  if(pin===PINS[r]){ role=r; document.getElementById('login').style.display='none'; document.getElementById('who').textContent = (r==='landlord'?'Landlord':'Caretaker')+' • Cloud Only • '+new Date().toLocaleDateString(); load(); }
   else document.getElementById('loginErr').textContent="Wrong PIN";
 }
 function logout(){ location.reload(); }
-function setFilter(f,el){ filter=f; document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active')); if(el) el.classList.add('active'); render(); }
-function showTab(t,el){ document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active')); if(el) el.classList.add('active'); render(); }
+function setFilter(f,el){ filter=f; document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active')); el.classList.add('active'); render(); }
+function showTab(t,el){ document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active')); el.classList.add('active'); render(); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
-function openAddUnit(){ try{ requireLandlord(); }catch(e){ return alert(e.message); } document.getElementById('unitTitle').textContent="Add Unit / Tenant"; ['tCode','tFloor','tRent','tName','tPhone','tBusiness','tOpening'].forEach(id=>document.getElementById(id).value=''); document.getElementById('tStatus').value='Occupied'; document.getElementById('unitErr').textContent=''; document.getElementById('unitModal').classList.add('open'); }
+function openAddTenant(){ document.getElementById('tenantModal').classList.add('open'); }
+function openAddPayment(){ editingId=null; document.getElementById('payTitle').textContent="Add Payment for "+currentTenant.name; document.getElementById('payId').value=""; document.getElementById('payAmount').value=""; document.getElementById('payDate').value=new Date().toISOString().slice(0,10); document.getElementById('payNote').value=""; document.getElementById('deleteBtn').style.display = role==='landlord' ? 'none':'none'; document.getElementById('payModal').classList.add('open'); closeModal('historyModal'); }
 
-function getTenancy(unitId){ return tenancies.find(t=>t.unit_id===unitId && !t.end_date) || null; }
-function getTenant(unitId){ const tc=getTenancy(unitId); return tc ? tenants.find(x=>x.id===tc.tenant_id) : null; }
-function getView(unit){
-  const tc=getTenancy(unit.id); const tn=tc ? tenants.find(x=>x.id===tc.tenant_id) : null;
-  return { tenancy:tc, tenant:tn, name:tn?.name||'', phone:tn?.phone||'', business:tn?.business_type||'', opening:Number(tc?.opening_arrears||0), reconciled: tc ? !!tc.opening_reconciled : true };
-}
-function calc(unit, month){
-  if(unit.status!=='Occupied') return {rent:0, paidThisMonth:0, balance:0, opening:0, totalPaid:0, totalDue:0};
-  const v=getView(unit); const opening=v.opening; const rent=Number(unit.rent_amount||0); const months=monthsList(month).length; const virtualRent = rent*months;
-  let extraCharge=0, paidThisMonth=0, totalPaid=0;
-  ledger.filter(e=>e.unit_id===unit.id).forEach(e=>{ const amt=Number(e.amount||0); if(e.type==='CHARGE') extraCharge+=amt; if(e.type==='PAYMENT'){ totalPaid+=Math.abs(amt); if(e.month===month) paidThisMonth+=Math.abs(amt); } });
-  const balance = opening + virtualRent + extraCharge - totalPaid; const totalDue = opening + virtualRent + extraCharge;
-  return {rent, paidThisMonth, balance, opening, totalPaid, totalDue};
-}
-
-// 3) Safer load pattern with loading + error states
 async function load(){
   if(!navigator.onLine){ document.getElementById('offline').style.display='block'; return; }
-  document.getElementById('offline').style.display='none'; hideError(); showLoading(true);
-  try{
-    const [u,t,tc,l]=await Promise.all([ sb.from('units').select('*').order('code'), sb.from('tenants').select('*').order('name'), sb.from('tenancies').select('*'), sb.from('ledger').select('*').order('date',{ascending:false}) ]);
-    if(u.error) throw u.error; if(t.error) throw t.error; if(tc.error) throw tc.error; if(l.error) throw l.error;
-    units=u.data||[]; tenants=t.data||[]; tenancies=tc.data||[]; ledger=l.data||[];
-    render();
-  }catch(err){ console.error(err); showError("Data failed to load: "+(err.message||err)+". Check internet, Supabase URL/key, and RLS policies."); }
-  finally{ showLoading(false); }
+  const {data:t} = await supabase.from('tenants').select('*').order('name');
+  const {data:l} = await supabase.from('ledger').select('*').order('date',{ascending:false});
+  tenants=t||[]; ledger=l||[];
+  // Stats
+  const thisMonth = new Date().toISOString().slice(0,7);
+  const collected = ledger.filter(x=>x.type==='payment' && (x.date||'').startsWith(thisMonth)).reduce((s,x)=>s+Number(x.amount||0),0);
+  // Balance per tenant = charges - payments
+  let owing=0; tenants.forEach(tn=>{ const bal = balanceOf(tn.id); if(bal>0) owing+=bal; });
+  document.getElementById('statCollected').textContent=fmt(collected);
+  document.getElementById('statOwing').textContent=fmt(owing);
+  document.getElementById('statCount').textContent=tenants.length+" Active";
+  render();
+}
+function balanceOf(tenantId){
+  let bal=0; ledger.filter(x=>x.tenant_id===tenantId).forEach(x=>{ if(x.type==='charge') bal+=Number(x.amount||0); else bal-=Number(x.amount||0); }); return bal;
 }
 function render(){
-  const month=document.getElementById('month').value||"2026-11";
   const q=(document.getElementById('q').value||'').toLowerCase();
-  let collectedThisMonth=0, owing=0;
-  units.forEach(u=>{ if(u.status!=='Occupied') return; const c=calc(u,month); if(c.balance>0) owing+=c.balance; collectedThisMonth+= ledger.filter(e=>e.unit_id===u.id && e.month===month && e.type==='PAYMENT').reduce((s,e)=>s+Math.abs(Number(e.amount||0)),0); });
-  document.getElementById('statCollected').textContent=fmt(collectedThisMonth);
-  document.getElementById('statOwing').textContent=fmt(owing);
-  document.getElementById('statCount').textContent=units.length+" Units • "+units.filter(u=>u.status==='Occupied').length+" Occupied";
-  const list=document.getElementById('list'); list.innerHTML=""; let shown=0;
-  const sorted=[...units].sort((a,b)=>(a.floor||'').localeCompare(b.floor||'')||(a.code||'').localeCompare(b.code||''));
-  sorted.forEach(u=>{
-    const v=getView(u); const c=calc(u,month);
-    if(q && !( (v.name+' '+u.code+' '+v.phone+' '+v.business).toLowerCase().includes(q))) return;
-    if(filter==='owing' && !(u.status==='Occupied' && c.balance>0)) return;
-    if(filter==='paid' && !(u.status==='Occupied' && c.balance<=0)) return;
-    if(filter==='todo' && !(u.status==='Occupied' && !v.reconciled)) return;
+  const list=document.getElementById('list'); list.innerHTML="";
+  let shown=0;
+  tenants.filter(t=> (t.name||'').toLowerCase().includes(q) || (t.unit||'').toLowerCase().includes(q)).forEach(t=>{
+    const bal=balanceOf(t.id);
+    if(filter==='owing' && bal<=0) return; if(filter==='paid' && bal>0) return;
     shown++;
-    const balClass = u.status!=='Occupied' ? 'paid' : c.balance>0 ? 'owing' : 'paid';
-    const balText = u.status!=='Occupied' ? '—' : (c.balance>0 ? fmt(c.balance)+' Owing' : 'Paid 🎉');
-    let pills="";
-    if(u.status==='Occupied'){
-      pills+=`<span class="pill ${c.balance<=0?'paid':'unpaid'}">${c.balance<=0?'PAID IN FULL':(c.paidThisMonth>0?'PARTIAL':'UNPAID')}</span>`;
-      if(c.opening>0) pills+=`<span class="pill opening">Opening ${fmt(c.opening)}</span>`;
-      pills+= v.reconciled ? `<span class="pill done">✓ Reconciled</span>` : `<span class="pill todo">⏳ Not Reconciled</span>`;
-    } else pills+=`<span class="pill">${esc(u.status).toUpperCase()}</span>`;
     const div=document.createElement('div'); div.className='tenant';
-    div.innerHTML=`<h3>${esc(v.name||'No Tenant')}</h3><p>${esc(u.code)} • ${esc(u.floor||'')} ${v.business?'• '+esc(v.business):''} ${v.phone?'• '+esc(v.phone):''}</p>
-    <div class="row"><div><small>Balance</small><div class="bal ${balClass}">${balText}</div></div><div style="font-size:12px;color:#666;text-align:right">Rent ${fmt(c.rent)}/mo<br>Paid ${month}: ${fmt(c.paidThisMonth)}</div></div>
-    <div>${pills}</div>
-    <div class="btns"><button class="btn btn-gold" onclick="openHistory('${u.id}')">History</button><button class="btn btn-green" onclick="quickPay('${u.id}')">+ Payment</button><button class="btn btn-wa" onclick="whatsappUnit('${u.id}')">📩</button></div>
-    ${(!v.reconciled && u.status==='Occupied') ? `<div style="margin-top:8px"><button class="btn btn-grey" style="width:100%;font-size:13px" onclick="quickReconcile('${u.id}')">✓ Mark Opening as Reconciled</button></div>` : ''}`;
+    div.innerHTML=`<h3>${t.name||'Unnamed'}</h3><p>${t.unit||''} • ${t.phone||''} • Rent ${fmt(t.rent||t.monthly_rent||0)}/mo</p>
+    <div class="row"><div><small>Balance</small><div class="bal ${bal>0?'owing':'paid'}">${bal>0?fmt(bal)+' Owing':'Paid 🎉'}</div></div><div style="font-size:12px;color:#666;text-align:right">${ledger.filter(x=>x.tenant_id===t.id).length} entries</div></div>
+    <div class="btns"><button class="btn btn-gold" onclick="openHistory('${t.id}')">History</button><button class="btn btn-green" onclick="quickPay('${t.id}')">+ Payment</button></div>`;
     list.appendChild(div);
   });
   document.getElementById('empty').style.display = shown===0?'block':'none';
 }
-async function quickReconcile(unitId){ try{ requireLandlord(); }catch(e){ return alert(e.message); } const tc=getTenancy(unitId); if(!tc) return; const {error}=await sb.from('tenancies').update({opening_reconciled:true}).eq('id',tc.id); if(error) return alert(error.message); tc.opening_reconciled=true; render(); }
-function quickPay(id){ currentUnit=units.find(x=>x.id===id); openAddPayment(); }
+function quickPay(id){ currentTenant = tenants.find(x=>x.id===id); openAddPayment(); }
 function openHistory(id){
-  currentUnit=units.find(x=>x.id===id); if(!currentUnit) return;
-  const month=document.getElementById('month').value||"2026-11"; const v=getView(currentUnit); const c=calc(currentUnit,month);
-  document.getElementById('histTitle').textContent=currentUnit.code+" — "+(v.name||'No Tenant');
-  document.getElementById('histSub').textContent=`Balance: ${fmt(c.balance)} • Opening ${fmt(c.opening)} • Rent ${fmt(c.rent)}/mo • Tap entry to Edit/Delete (Landlord)`;
-  let rows=[];
-  if(c.opening>0) rows.push(`<div class="ledger-row"><div><b>🧾 Opening Arrears</b><br><span>Before Oct 2026 • ${esc(v.tenancy?.opening_note||'')}</span></div><div style="color:#D92D20;font-weight:700">+${fmt(c.opening)}</div></div>`);
-  monthsList(month).forEach(m=>{ if(currentUnit.status==='Occupied') rows.push(`<div class="ledger-row"><div><b>🧾 Rent Charge</b><br><span>${m}-01 • Monthly Rent</span></div><div style="color:#D92D20;font-weight:700">+${fmt(c.rent)}</div></div>`); });
-  const real=ledger.filter(e=>e.unit_id===id);
-  real.forEach(e=>{ const isPay=e.type==='PAYMENT'; rows.push(`<div class="ledger-row" onclick="editEntry('${e.id}')"><div><b>${isPay?'💰 Payment':'🧾 Extra Charge'} ${fmt(Math.abs(Number(e.amount||0)))}</b><br><span>${esc(e.date||'')} • ${esc(e.description||e.reference||e.method||'')}</span></div><div style="font-size:12px;color:#0B3D2E;font-weight:700">${role==='landlord'?'Edit ›':''}</div></div>`); });
-  document.getElementById('histList').innerHTML = rows.length? rows.join('') : "<p style='color:#666'>No entries yet.</p>";
+  currentTenant = tenants.find(x=>x.id===id); if(!currentTenant) return;
+  document.getElementById('histTitle').textContent=currentTenant.name;
+  document.getElementById('histSub').textContent="Balance: "+fmt(balanceOf(id))+" • Tap an entry to Edit/Delete (Landlord only)";
+  const rows=ledger.filter(x=>x.tenant_id===id);
+  document.getElementById('histList').innerHTML = rows.length? rows.map(x=>`<div class="ledger-row" onclick="editEntry('${x.id}')"><div><b>${x.type==='charge'?'🧾 Charge':'💰 Payment'} ${fmt(x.amount)}</b><br><span>${x.date||''} • ${x.note||x.method||''}</span></div><div style="font-size:12px;color:#0B3D2E;font-weight:700">${role==='landlord'?'Edit ›':''}</div></div>`).join('') : "<p style='color:#666'>No entries yet.</p>";
   document.getElementById('historyModal').classList.add('open');
 }
-function editEntry(id){ try{ requireLandlord(); }catch(e){ return alert(e.message); } const e=ledger.find(x=>x.id===id); if(!e) return; editingId=id; document.getElementById('payTitle').textContent="Edit Entry — "+fmt(Math.abs(Number(e.amount||0))); document.getElementById('payAmount').value=Math.abs(Number(e.amount||0)); document.getElementById('payDate').value=(e.date||'').slice(0,10); document.getElementById('payType').value=e.type; document.getElementById('payNote').value=e.description||e.reference||""; document.getElementById('deleteBtn').style.display='block'; document.getElementById('payModal').classList.add('open'); closeModal('historyModal'); }
-function openAddPayment(){ if(!currentUnit) return alert("Pick a unit first"); editingId=null; const v=getView(currentUnit); document.getElementById('payTitle').textContent="Add Payment for "+(v.name||currentUnit.code); document.getElementById('payAmount').value=""; document.getElementById('payDate').value=new Date().toISOString().slice(0,10); document.getElementById('payNote').value=""; document.getElementById('payType').value="PAYMENT"; document.getElementById('deleteBtn').style.display='none'; document.getElementById('payModal').classList.add('open'); closeModal('historyModal'); }
-
-// 4) Validation before insert/update
-function validatePhone(p){ if(!p) return true; const cleaned=p.replace(/[\s-]/g,''); return /^(\+?256|0)?[0-9]{9}$/.test(cleaned) || /^0[0-9]{9}$/.test(cleaned); }
+function editEntry(id){
+  if(role!=='landlord'){ alert("Only Landlord can edit/delete. Ask landlord to fix this."); return; }
+  const e=ledger.find(x=>x.id===id); editingId=id;
+  document.getElementById('payTitle').textContent="Edit Entry — "+fmt(e.amount);
+  document.getElementById('payAmount').value=e.amount; document.getElementById('payDate').value=(e.date||'').slice(0,10); document.getElementById('payType').value=e.type; document.getElementById('payNote').value=e.note||"";
+  document.getElementById('deleteBtn').style.display='block';
+  document.getElementById('payModal').classList.add('open'); closeModal('historyModal');
+}
 async function savePayment(){
-  if(!navigator.onLine) return alert("No internet.");
-  const amount=Number(document.getElementById('payAmount').value);
-  const date=document.getElementById('payDate').value;
-  const type=document.getElementById('payType').value;
-  const note=document.getElementById('payNote').value.trim();
-  const month=document.getElementById('month').value||date.slice(0,7);
-  if(!currentUnit) return alert("Pick a unit before saving.");
-  if(!Number.isFinite(amount) || amount<=0) return alert("Amount must be greater than zero.");
-  if(amount>100000000) return alert("Amount looks too large — check it.");
-  if(!date) return alert("Date is required.");
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return alert("Invalid date format. Use YYYY-MM-DD.");
-  if(!/^\d{4}-\d{2}$/.test(month)) return alert("Invalid month.");
-  try{ requireLandlord(); }catch(e){ return alert(e.message); }
-  const tc=getTenancy(currentUnit.id); const tn=getTenant(currentUnit.id);
-  const signed = type==='PAYMENT' ? -Math.abs(amount) : Math.abs(amount);
-  showLoading(true);
-  try{
-    if(editingId){
-      const {error}=await sb.from('ledger').update({amount:signed,date,month,type,description:note}).eq('id',editingId);
-      if(error) throw error;
-    } else {
-      const {error}=await sb.from('ledger').insert([{id:uid('led'), unit_id:currentUnit.id, tenancy_id:tc?.id||null, tenant_id:tn?.id||null, date, month, type, amount:signed, description:note, reference:note, method:'Cash'}]);
-      if(error) throw error;
-    }
-    closeModal('payModal');
-    lastPayment={amount, date, type, note, unit:currentUnit};
-    const c=calc(currentUnit, month);
-    document.getElementById('receiptBody').innerText=`👑 TENANT IS KING\nRENT RECEIPT\n----------------------\nTenant: ${getView(currentUnit).name}\nUnit: ${currentUnit.code} - ${currentUnit.floor}\nDate: ${date}\nFor Month: ${month}\n${type==='PAYMENT'?'Amount Paid:':'Extra Charge:'} UGX ${fmt(amount)}\nNote: ${note||'-'}\n----------------------\nBalance: UGX ${fmt(c.balance)}\nThank you!`;
-    document.getElementById('receiptModal').classList.add('open');
-    await load(); if(currentUnit) openHistory(currentUnit.id);
-  }catch(e){ alert("Save failed: "+(e.message||e)); } finally{ showLoading(false); }
+  if(!navigator.onLine) return alert("No internet. V14 needs internet.");
+  const amt=Number(document.getElementById('payAmount').value), date=document.getElementById('payDate').value, type=document.getElementById('payType').value, note=document.getElementById('payNote').value;
+  if(!amt || !currentTenant) return alert("Enter amount");
+  if(editingId){
+    const {error}=await supabase.from('ledger').update({amount:amt,date,type,note}).eq('id',editingId);
+    if(error) return alert(error.message);
+  } else {
+    const {error}=await supabase.from('ledger').insert([{tenant_id:currentTenant.id, amount:amt, date, type, note}]);
+    if(error) return alert(error.message + " — Check your ledger columns: tenant_id, amount, date, type, note");
+  }
+  closeModal('payModal'); alert("✅ Saved to Cloud"); await load(); openHistory(currentTenant.id);
 }
 async function deletePayment(){
-  try{ requireLandlord(); }catch(e){ return alert(e.message); }
-  if(!confirm("Delete this entry? Balance will change.")) return;
-  showLoading(true);
-  const {error}=await sb.from('ledger').delete().eq('id',editingId);
-  showLoading(false);
-  if(error) return alert("Delete failed: "+error.message);
-  closeModal('payModal'); alert("🗑️ Deleted from Cloud"); await load(); if(currentUnit) openHistory(currentUnit.id);
+  if(role!=='landlord') return;
+  if(!confirm("Delete this entry? Balance will change by "+fmt(document.getElementById('payAmount').value))) return;
+  const {error}=await supabase.from('ledger').delete().eq('id',editingId);
+  if(error) return alert(error.message);
+  closeModal('payModal'); alert("🗑️ Deleted from Cloud"); await load(); openHistory(currentTenant.id);
 }
-async function saveUnit(){
-  try{ requireLandlord(); }catch(e){ return alert(e.message); }
-  const code=document.getElementById('tCode').value.trim(), floor=document.getElementById('tFloor').value.trim()||'Ground Floor', rent=Number(document.getElementById('tRent').value||0), status=document.getElementById('tStatus').value, name=document.getElementById('tName').value.trim(), phone=document.getElementById('tPhone').value.trim(), biz=document.getElementById('tBusiness').value.trim(), opening=Number(document.getElementById('tOpening').value||0);
-  const errEl=document.getElementById('unitErr'); errEl.textContent='';
-  if(!code) return errEl.textContent="❌ Unit Code is required (e.g. M1-003/4)";
-  if(!/^[A-Za-z0-9\-\/]+$/.test(code)) return errEl.textContent="❌ Unit Code can only use letters, numbers, - and /";
-  if(!Number.isFinite(rent) || rent<0) return errEl.textContent="❌ Rent must be 0 or more.";
-  if(!Number.isFinite(opening) || opening<0) return errEl.textContent="❌ Opening Arrears must be 0 or more.";
-  if(phone && !validatePhone(phone)) return errEl.textContent="❌ Phone looks invalid. Use 0770... or +256...";
-  if(status==='Occupied' && !name) return errEl.textContent="❌ Occupied unit needs a tenant name.";
-  // Duplicate check - case insensitive, trim
-  const exists = units.some(u=>u.code.trim().toLowerCase()===code.toLowerCase());
-  if(exists) return errEl.textContent=`❌ Duplicate: Unit ${code} already exists. Edit it instead.`;
-  showLoading(true);
-  try{
-    const unitId=uid('unit');
-    const {error:e1}=await sb.from('units').insert([{id:unitId, code, floor, rent_amount:rent, status}]);
-    if(e1) throw e1;
-    if(status==='Occupied' && name){
-      const tenantId=uid('ten');
-      const {error:e2}=await sb.from('tenants').insert([{id:tenantId, name, phone, business_type:biz}]);
-      if(e2) throw e2;
-      const {error:e3}=await sb.from('tenancies').insert([{id:uid('tcy'), unit_id:unitId, tenant_id:tenantId, start_date:new Date().toISOString().slice(0,10), end_date:null, opening_arrears:opening, opening_note:'', opening_reconciled:false}]);
-      if(e3) throw e3;
-    }
-    closeModal('unitModal'); await load(); alert("✅ Unit added");
-  }catch(e){ errEl.textContent="❌ Save failed: "+(e.message||e); } finally{ showLoading(false); }
+async function saveTenant(){
+  const name=document.getElementById('tName').value, unit=document.getElementById('tUnit').value, phone=document.getElementById('tPhone').value, rent=Number(document.getElementById('tRent').value||0);
+  if(!name) return alert("Enter name");
+  const {error}=await supabase.from('tenants').insert([{name,unit,phone,rent}]);
+  if(error) return alert(error.message+" — Check tenants columns: name, unit, phone, rent");
+  closeModal('tenantModal'); await load(); alert("✅ Tenant added");
 }
-function buildWhatsAppText(unit){
-  const month=document.getElementById('month').value||"2026-11"; const v=getView(unit); const c=calc(unit,month); const name=(v.name||'there').split(' ')[0];
-  if(c.balance<=0) return `Hi ${name}, this is TENANT IS KING. Thank you! Your account for ${unit.code} is fully paid up to ${month}. Balance: 0.`;
-  return `Hi ${name}, this is TENANT IS KING (${unit.code} - ${unit.floor}).\n\nFriendly reminder: Your balance as of ${month} is UGX ${fmt(c.balance)}.\nBreakdown:\n- Opening Arrears: UGX ${fmt(c.opening)}\n- This Month Rent: UGX ${fmt(c.rent)}\n- Paid This Month: UGX ${fmt(c.paidThisMonth)}\n\nPlease pay at your earliest convenience. Thank you!`;
-}
-function normPhone(p){ let s=(p||'').replace(/[^0-9+]/g,''); if(s.startsWith('+256')) return s.slice(1); if(s.startsWith('256')) return s; if(s.startsWith('0')) return '256'+s.slice(1); return s; }
-function whatsappUnit(id){ const u=units.find(x=>x.id===id); if(!u) return; const v=getView(u); const phone=normPhone(v.phone); if(!phone) return alert("No phone for this tenant"); window.open(`https://wa.me/${phone}?text=${encodeURIComponent(buildWhatsAppText(u))}`,'_blank'); }
-function whatsappCurrent(){ if(currentUnit) whatsappUnit(currentUnit.id); }
-function whatsappReceipt(){ if(!lastPayment) return; const u=lastPayment.unit; const v=getView(u); const phone=normPhone(v.phone); const txt=document.getElementById('receiptBody').innerText; if(!phone) return alert("No phone"); window.open(`https://wa.me/${phone}?text=${encodeURIComponent(txt)}`,'_blank'); }
-function openReports(){
-  const month=document.getElementById('month').value||"2026-11";
-  if(!/^\d{4}-\d{2}$/.test(month)) return alert("Invalid month selected");
-  document.getElementById('reportMonth').textContent=month;
-  let totalExp=0,totalDue=0,totalCol=0,totalBal=0,openingTotal=0,paidFull=0,partial=0,unpaid=0; let paidList=[],unpaidList=[],debtors=[];
-  units.filter(u=>u.status==='Occupied').forEach(u=>{ const c=calc(u,month); const v=getView(u); totalExp+=c.rent; totalDue+=c.totalDue; totalCol+=c.totalPaid; totalBal+=c.balance; openingTotal+=c.opening; if(c.balance<=0){paidFull++; paidList.push(`✅ ${u.code} ${v.name} — Paid ${fmt(c.paidThisMonth)} this month`);} else if(c.paidThisMonth>0){partial++; unpaidList.push(`⚠️ ${u.code} ${v.name} — Paid ${fmt(c.paidThisMonth)} / Rent ${fmt(c.rent)}, Bal ${fmt(c.balance)}`);} else {unpaid++; unpaidList.push(`❌ ${u.code} ${v.name} — Paid 0, Bal ${fmt(c.balance)}`);} if(c.balance>0) debtors.push({u,bal:c.balance}); });
-  debtors.sort((a,b)=>b.bal-a.bal); const top5=debtors.slice(0,5).map((d,i)=>`${i+1}. ${d.u.code} ${getView(d.u).name} — UGX ${fmt(d.bal)}`).join('\n');
-  const rate=totalDue>0?Math.round(totalCol/totalDue*100):0;
-  lastReportText=`👑 TENANT IS KING - LANDLORD REPORT (V14.3)\nMonth: ${month} (single month view - all totals use this month)\nDate: ${new Date().toISOString().slice(0,10)}\n----------------------\nOpening Arrears: UGX ${fmt(openingTotal)}\nExpected This Month: UGX ${fmt(totalExp)}\nTotal Due: UGX ${fmt(totalDue)}\nTotal Collected: UGX ${fmt(totalCol)}\nOutstanding: UGX ${fmt(totalBal)}\nCollection Rate: ${rate}%\n\nSTATUS\n✅ Paid: ${paidFull} ⚠️ Partial: ${partial} ❌ Unpaid: ${unpaid}\n\nTOP 5 DEBTORS\n${top5||'None'}\n\nWHO PAID\n${paidList.join('\n')||'None'}\n\nWHO HAS NOT CLEARED\n${unpaidList.join('\n')||'None'}`;
-  document.getElementById('reportBody').innerText=lastReportText; document.getElementById('reportModal').classList.add('open');
-}
-function shareReportWhatsApp(){ window.open(`https://wa.me/?text=${encodeURIComponent(lastReportText)}`,'_blank'); }
+function openReports(){ alert("Reports in V14.1: Monthly collection + Outstanding list. For now, Dashboard shows totals."); }
 window.addEventListener('online',()=>{ document.getElementById('offline').style.display='none'; load(); });
 window.addEventListener('offline',()=>{ document.getElementById('offline').style.display='block'; });
 document.getElementById('payDate').value=new Date().toISOString().slice(0,10);
