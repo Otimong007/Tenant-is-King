@@ -74,47 +74,7 @@ label{font-size:13px;color:#444}
 
 <div class="dash">
   <div class="card green"><small>Collected This Month</small><b id="statCollected">UGX 0</b></div>
-  <div class="card red"><small>Outstanding</small><b id="statOwing">UGX 0</b></div>
-  <div class="card gold"><small>Units</small><b id="statCount">0</b></div>
-</div>
-
-<div class="search"><input id="q" placeholder="🔍 Search tenant, unit, phone..." oninput="render()"></div>
-<div class="monthrow"><label>Month</label><input type="month" id="month" value="2026-11" onchange="render()"></div>
-<div class="chips">
-  <div class="chip active" onclick="setFilter('all',this)">All</div>
-  <div class="chip" onclick="setFilter('owing',this)">🔴 Owes</div>
-  <div class="chip" onclick="setFilter('paid',this)">✅ Paid</div>
-  <div class="chip" onclick="setFilter('todo',this)">⏳ To Reconcile</div>
-</div>
-<div id="list"></div>
-<div id="empty" style="text-align:center;padding:30px;color:#666;display:none">🎉 Nothing in this filter</div>
-
-<!-- ☰ one menu, bottom-left -->
-<div id="menuBackdrop" onclick="toggleMenu(false)"></div>
-<div id="menu">
-  <button onclick="menuGo('home')">🏠 Home</button>
-  <button onclick="menuGo('add')">➕ Add Unit</button>
-  <button onclick="menuGo('report')">📊 Report</button>
-  <button onclick="menuGo('logout')">🚪 Logout</button>
-</div>
-<button id="menuBtn" onclick="toggleMenu()" aria-label="Menu">☰</button>
-
-<!-- History -->
-<div id="historyModal" class="modal" onclick="if(event.target===this)closeModal('historyModal')"><div class="sheet">
-  <div class="mhead"><button class="hbtn" onclick="goBack('historyModal')">← Back</button><h3 id="histTitle">History</h3><button class="hbtn" onclick="closeModal('historyModal')">✕</button></div>
-  <div class="mbody"><p id="histSub" style="color:#666;font-size:13px;margin-top:0"></p><div id="histList"></div></div>
-  <div class="mfoot"><button class="btn btn-green" onclick="openAddPayment('historyModal')">+ Add Payment</button><button class="btn btn-wa" onclick="whatsappCurrent()">📩 WhatsApp</button></div>
-</div></div>
-
-<!-- Payment -->
-<div id="payModal" class="modal" onclick="if(event.target===this)closeModal('payModal')"><div class="sheet">
-  <div class="mhead"><button class="hbtn" onclick="goBack('payModal')">← Back</button><h3 id="payTitle">Add Payment</h3><button class="hbtn" onclick="closeModal('payModal')">✕</button></div>
-  <div class="mbody">
-    <label>Amount (UGX) — must be &gt; 0</label><input id="payAmount" type="number" placeholder="1500000" min="1" oninput="updatePreview()">
-    <label id="payRentLabel">Monthly Rent (UGX) — editable</label><input id="payRent" type="number" min="0" oninput="updatePreview()">
-    <label>Date</label><input id="payDate" type="date">
-    <label>Type</label><select id="payType" onchange="updatePreview()"><option value="PAYMENT">Payment (reduces balance)</option><option value="CHARGE">Extra Charge / Penalty (increases balance)</option></select>
-    <label>Reference / Method / Note</label><input id="payNote" placeholder="Cash, Mobile Money, Ref...">
+  <div class="card red"><small>Outstanding</small/label><input id="payNote" placeholder="Cash, Mobile Money, Ref...">
     <div id="payPreview" class="preview"></div>
     <p style="font-size:12px;color:#666;text-align:center">Payments clear arrears first, then each month in order. Anything left that can't cover a full month stays as Credit. A rent change affects the selected month and later months only. Landlord only can Edit.</p>
   </div>
