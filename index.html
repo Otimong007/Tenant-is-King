@@ -108,7 +108,7 @@ label{font-size:13px;color:#444}
 <div id="login">
   <div style="font-size:48px">👑</div>
   <h1 style="margin:8px 0">TENANT IS <span style="color:#D4AF37">KING</span></h1>
-  <p style="opacity:.8">V14.4 • build 5 • Cloud Only</p>
+  <p style="opacity:.8">V14.4 • build 6 • Cloud Only</p>
   <select id="role"><option value="landlord">Landlord</option><option value="caretaker">Caretaker</option></select>
   <input id="pin" type="password" placeholder="PIN" inputmode="numeric">
   <button class="btn btn-gold" style="width:100%;max-width:320px" onclick="window.__appBootComplete ? doLogin() : window.__loginFallback()">Login →</button>
@@ -693,20 +693,36 @@ function openPastHistory(id){
 }
 
 // ----- Water Contributions -----
-function openWaterContributions(){
+function openWaterContributions(month){
   const ws=units.filter(u=>u.pays_water).sort(unitSort);
-  const sum=a=>a.reduce((s,u)=>s+Number(u.water_fixed||0),0);
-  let html=`<div class="water-hero"><h2>💧 Water Contributions</h2><p>Fixed monthly amounts • bills start November 2026</p></div>`;
-  if(!ws.length){ html+="<p style='color:#666'>No spaces set up yet. Run the SQL and refresh.</p>"; }
-  else{
-    html+=`<div class="water-stat"><div><b>${fmt(sum(ws))}</b><span>Total / month</span></div><div><b>${ws.length}</b><span>Spaces</span></div></div>`;
-    const groups={}; ws.forEach(u=>{ const k=(u.floor||'Other').trim(); (groups[k]=groups[k]||[]).push(u); });
-    Object.keys(groups).forEach(k=>{
-      html+=`<div class="floorhead" style="margin:14px 0 8px">${esc(k)} — ${fmt(sum(groups[k]))}</div>`;
-      groups[k].forEach(u=>{ html+=`<div class="water-card"><div><b>${esc(u.code)}</b><br><span class="wmuted">${esc(getView(u).name||'VACANT')}</span></div><div class="water-amt">${fmt(u.water_fixed)}<small>per month • fixed</small>${role==='landlord'?`<button class="hbtn" style="margin-top:6px" onclick="editWaterFixed('${u.id}')">Edit</button>`:''}</div></div>`; });
+  const selectedMonth=month || document.getElementById('waterContributionMonth')?.value || document.getElementById('month').value || new Date().toISOString().slice(0,7);
+  const charges=ledger.filter(e=>e.reference==='WATER:'+selectedMonth);
+  const pays=ledger.filter(e=>e.reference==='WATERPAY:'+selectedMonth);
+  const rows=charges.map(c=>{
+    const u=units.find(x=>x.id===c.unit_id)||{}, tn=tenants.find(x=>x.id===c.tenant_id)||{};
+    const paid=pays.filter(p=>p.unit_id===c.unit_id && p.tenancy_id===c.tenancy_id).reduce((sum,p)=>sum+Math.abs(Number(p.amount||0)),0);
+    return {c,u,tn,expected:Number(c.amount||0),paid,outstanding:Math.max(Number(c.amount||0)-paid,0)};
+  }).sort((a,b)=>unitSort(a.u,b.u));
+  const totalExpected=rows.reduce((sum,r)=>sum+r.expected,0);
+  const totalPaid=rows.reduce((sum,r)=>sum+r.paid,0);
+  const totalOutstanding=Math.max(totalExpected-totalPaid,0);
+  let html=`<div class="water-hero"><h2>💧 Water Contributions</h2><p>Track each tenant's expected contribution, actual payment and outstanding balance</p></div>`;
+  html+=`<label for="waterContributionMonth"><b>Contribution month</b></label><input id="waterContributionMonth" type="month" value="${esc(selectedMonth)}" onchange="openWaterContributions(this.value)">`;
+  html+=`<div class="water-stat"><div><b>${fmt(totalExpected)}</b><span>Expected</span></div><div><b>${fmt(totalPaid)}</b><span>Paid</span></div></div><div class="water-stat"><div><b>${fmt(totalOutstanding)}</b><span>Outstanding</span></div><div><b>${rows.length}</b><span>Tenants charged</span></div></div>`;
+  if(!ws.length){ html+=`<p class="wmuted">No spaces are currently configured for water contributions.</p>`; }
+  if(!rows.length){
+    html+=`<div class="water-card"><div><b>No water contributions recorded for ${monthLabel(selectedMonth)}</b><br><span class="wmuted">Add the month's water bill first. The app will create each tenant's expected contribution from their fixed monthly amount.</span></div></div>`;
+  } else {
+    rows.forEach(r=>{
+      const status=r.paid>=r.expected?'<span class="pill paid">PAID</span>':r.paid>0?'<span class="pill partial">PARTIALLY PAID</span>':'<span class="pill unpaid">UNPAID</span>';
+      html+=`<div class="water-card"><div style="min-width:0;flex:1"><b>${esc(r.u.code||'')}</b><br><span class="wmuted">${esc(r.tn.name||'')}</span><br><span class="wmuted">Expected: <b>${fmt(r.expected)}</b><br>Paid: <b>${fmt(r.paid)}</b><br>Outstanding: <b style="color:${r.outstanding?'#D92D20':'#0A7A42'}">${fmt(r.outstanding)}</b></span><br>${status}</div><div class="water-amt">${fmt(r.outstanding)}<small>remaining</small>${role==='landlord'&&r.outstanding>0?`<button class="hbtn" style="margin-top:6px" onclick="recordWaterPayment('${r.c.id}')">+ Record payment</button>`:''}</div></div>`;
     });
-    html+=`<p class="wmuted">Tap Edit to change a space's amount. New bills use the new amount; bills already added keep theirs.</p>`;
   }
+  if(ws.length){
+    html+=`<div class="floorhead">Monthly contribution settings</div>`;
+    ws.forEach(u=>{ html+=`<div class="water-card"><div><b>${esc(u.code)}</b><br><span class="wmuted">${esc(getView(u).name||'VACANT')}</span></div><div class="water-amt">${fmt(u.water_fixed)}<small>expected per month</small>${role==='landlord'?`<button class="hbtn" style="margin-top:6px" onclick="editWaterFixed('${u.id}')">Edit expected</button>`:''}</div></div>`; });
+  }
+  html+=`<p class="wmuted">Payments recorded here are saved in the existing ledger as water payments and remain separate from rent balances. Changing a fixed amount affects future water bills, not bills already added.</p>`;
   document.getElementById('waterBody').innerHTML=html;
   document.getElementById('waterModal').classList.add('open');
 }
