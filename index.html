@@ -354,22 +354,25 @@ function allocate(unit, month, opts){
   const rent=rentOf(month);
   const bf=v.tenancy&&v.tenancy.bill_from;
   const months=monthsList(month).filter(m=>!bf||monthIndex(m)>=monthIndex(bf));
-  let extraCharge=0, waterDue=0, totalPaid=Number(opts.extraPaid||0), paidThisMonth=0;
+  let extraCharge=0, waterDue=0, waterPaid=0, totalPaid=Number(opts.extraPaid||0), paidThisMonth=0;
   entriesFor(unit.id,v.tenancy).forEach(e=>{
     const amt=Number(e.amount||0);
     if(e.type==='CHARGE'){
       if(String(e.reference||'').startsWith('WATER:')){ if(monthIndex(e.month)<=monthIndex(month)) waterDue+=amt; }
       else extraCharge+=amt;
     }
-    if(e.type==='PAYMENT'){ totalPaid+=Math.abs(amt); if(e.month===month) paidThisMonth+=Math.abs(amt); }
+    if(e.type==='PAYMENT'){
+      if(String(e.reference||'').startsWith('WATERPAY:')){ if(monthIndex(e.month)<=monthIndex(month)){ waterPaid+=Math.abs(amt); totalPaid+=Math.abs(amt); } }
+      else { totalPaid+=Math.abs(amt); if(e.month===month) paidThisMonth+=Math.abs(amt); }
+    }
   });
   const totalDue=opening+months.reduce((x,m)=>x+rentOf(m),0)+extraCharge+waterDue;
-  let pool=totalPaid; const rows=[];
+  const waterDirect=Math.min(waterPaid,waterDue); let pool=totalPaid-waterDirect; const rows=[];
   const take=(key,label,due,future)=>{ const paid=Math.min(pool,due); pool-=paid; rows.push({key,label,due,paid,future:!!future}); };
   if(opening>0) take('opening','Opening arrears',opening);
   if(extraCharge>0) take('charges','Extra charges',extraCharge);
   months.forEach(m=>take('m:'+m, monthLabel(m)+' rent', rentOf(m)));
-  if(waterDue>0) take('water','Water contributions',waterDue);
+  if(waterDue>0){ const wExtra=Math.min(pool,waterDue-waterDirect); pool-=wExtra; rows.push({key:'water',label:'Water contributions',due:waterDue,paid:waterDirect+wExtra,future:false}); }
   let prepaidThrough=null;
   { let m=months.length?months[months.length-1]:month; let g=0; while(g<60){ const nm=addMonth(m,1); const r=rentOf(nm); if(!(r>0) || pool<r) break; m=nm; take('m:'+m, monthLabel(m)+' rent', r, true); prepaidThrough=m; g++; } }
   const balance=totalDue-totalPaid;
@@ -490,7 +493,7 @@ function openHistory(id){
     else if(r.key.startsWith('m:')){ const m=r.key.slice(2); rows.push(`<div class="ledger-row"><div><b>🧾 Rent Charge</b><br><span>${m}-01 • Monthly Rent${r.future?' (paid ahead)':''}</span></div><div style="text-align:right"><div style="color:${r.future?'#1D4ED8':'#D92D20'};font-weight:700">+${fmt(r.due)}</div>${statusTag(r)}</div></div>`); }
   });
   if(c.credit>0) rows.push(`<div class="ledger-row"><div><b>💳 Credit</b><br><span>Held toward next month</span></div><div style="color:#1D4ED8;font-weight:700">${fmt(c.credit)}</div></div>`);
-  entriesFor(id,getTenancy(id)).forEach(e=>{ const isPay=e.type==='PAYMENT'; rows.push(`<div class="ledger-row" onclick="editEntry('${e.id}')"><div><b>${isPay?'💰 Payment':(String(e.reference||'').startsWith('WATER:')?'💧 Water':'🧾 Extra Charge')} ${fmt(Math.abs(Number(e.amount||0)))}</b><br><span>${esc(e.date||'')} • ${esc(e.description||e.reference||e.method||'')}</span></div><div style="font-size:12px;color:#0B3D2E;font-weight:700">${role==='landlord'?'Edit ›':''}</div></div>`); });
+  entriesFor(id,getTenancy(id)).forEach(e=>{ const isPay=e.type==='PAYMENT'; rows.push(`<div class="ledger-row" onclick="editEntry('${e.id}')"><div><b>${isPay?(String(e.reference||'').startsWith('WATERPAY:')?'💧 Water payment':'💰 Payment'):(String(e.reference||'').startsWith('WATER:')?'💧 Water':'🧾 Extra Charge')} ${fmt(Math.abs(Number(e.amount||0)))}</b><br><span>${esc(e.date||'')} • ${esc(e.description||e.reference||e.method||'')}</span></div><div style="font-size:12px;color:#0B3D2E;font-weight:700">${role==='landlord'?'Edit ›':''}</div></div>`); });
   document.getElementById('histList').innerHTML = rows.length? rows.join('') : "<p style='color:#666'>No entries yet.</p>";
   document.getElementById('historyModal').dataset.from=''; document.getElementById('histFoot').style.display='flex';
   document.getElementById('historyModal').classList.add('open');
@@ -677,7 +680,7 @@ function tenancyStatement(tc){
   const rows=[]; let bal=0; const opening=Number(tc.opening_arrears||0);
   if(opening>0){ bal+=opening; rows.push({d:'Before Oct 2026',t:'🧾 Opening arrears',a:opening}); }
   months.forEach(mm=>{ const r=rentAt(u,mm); bal+=r; rows.push({d:mm+'-01',t:'🧾 Rent charge',a:r}); });
-  entriesFor(tc.unit_id,tc).forEach(e=>{ const a=Number(e.amount||0); bal+=a; rows.push({d:String(e.date||'').slice(0,10),t:e.type==='PAYMENT'?'💰 Payment':(String(e.reference||'').startsWith('WATER:')?'💧 Water':'🧾 Extra charge'),a,n:e.description||''}); });
+  entriesFor(tc.unit_id,tc).forEach(e=>{ const a=Number(e.amount||0); bal+=a; rows.push({d:String(e.date||'').slice(0,10),t:e.type==='PAYMENT'?(String(e.reference||'').startsWith('WATERPAY:')?'💧 Water payment':'💰 Payment'):(String(e.reference||'').startsWith('WATER:')?'💧 Water':'🧾 Extra charge'),a,n:e.description||''}); });
   return {rows,bal};
 }
 function openPastTenants(){
@@ -738,9 +741,47 @@ async function openWaterBills(){
   html+= (data||[]).map(b=>{
     const col=ledger.filter(e=>e.reference==='WATER:'+b.month).reduce((s,e)=>s+Number(e.amount||0),0);
     const diff=Number(b.nwsc_total||0)-col;
-    return `<div class="water-card"><div><b>${monthLabel(b.month)}</b><br><span class="wmuted">NWSC bill ${fmt(b.nwsc_total)}</span></div><div class="water-amt">${fmt(col)}<small>charged to tenants<br>${diff>0?'Short '+fmt(diff):diff<0?'Over '+fmt(-diff):'Matches bill'}</small></div></div>`;
+    const got=ledger.filter(e=>e.reference==='WATERPAY:'+b.month).reduce((s,e)=>s+Math.abs(Number(e.amount||0)),0);
+    return `<div class="water-card" style="cursor:pointer" onclick="openWaterBillDetail('${b.month}')"><div><b>${monthLabel(b.month)}</b><br><span class="wmuted">NWSC bill ${fmt(b.nwsc_total)}<br>${diff>0?'Short '+fmt(diff):diff<0?'Over '+fmt(-diff):'Matches bill'}</span></div><div class="water-amt">${fmt(got)}<small>received of ${fmt(col)}<br>Tap to record ›</small></div></div>`;
   }).join('') || "<p style='color:#666'>No water bills yet. Tap + Add Water Bill.</p>";
   box.innerHTML=html;
+}
+function openWaterBillDetail(month){
+  document.getElementById('waterBillsModal').classList.add('open');
+  const box=document.getElementById('waterBillsBody');
+  const pays=ledger.filter(e=>e.reference==='WATERPAY:'+month);
+  const rows=ledger.filter(e=>e.reference==='WATER:'+month).map(c=>{
+    const u=units.find(x=>x.id===c.unit_id)||{}, tn=tenants.find(x=>x.id===c.tenant_id)||{};
+    const paid=pays.filter(p=>p.unit_id===c.unit_id && p.tenancy_id===c.tenancy_id).reduce((s,p)=>s+Math.abs(Number(p.amount||0)),0);
+    return {c,u,tn,due:Number(c.amount||0),paid};
+  }).sort((a,b)=>unitSort(a.u,b.u));
+  const due=rows.reduce((s,r)=>s+r.due,0), got=rows.reduce((s,r)=>s+Math.min(r.paid,r.due),0);
+  let html=`<div style="margin-bottom:8px"><button class="hbtn" onclick="openWaterBills()">← All bills</button></div><div class="water-hero"><h2>💧 ${monthLabel(month)} Water</h2><p>Record what each tenant has contributed</p></div><div class="water-stat"><div><b>${fmt(due)}</b><span>Charged</span></div><div><b>${fmt(got)}</b><span>Received</span></div><div><b>${fmt(Math.max(due-got,0))}</b><span>Outstanding</span></div></div>`;
+  html+= rows.map(r=>{
+    const out=Math.max(r.due-r.paid,0);
+    const tag = r.paid>=r.due ? '<span class="pill paid">PAID</span>' : r.paid>0 ? '<span class="pill partial">PART '+fmt(r.paid)+'</span>' : '<span class="pill unpaid">UNPAID</span>';
+    return `<div class="water-card"><div><b>${esc(r.u.code||'')}</b><br><span class="wmuted">${esc(r.tn.name||'')}</span><br>${tag}</div><div class="water-amt">${fmt(r.due)}<small>${out>0?'Owes '+fmt(out):'Settled'}</small>${role==='landlord'?`<button class="hbtn" style="margin-top:6px" onclick="recordWaterPayment('${r.c.id}')">+ Payment</button>`:''}</div></div>`;
+  }).join('') || "<p style='color:#666'>No tenants were charged on this bill.</p>";
+  box.innerHTML=html;
+}
+async function recordWaterPayment(chargeId){
+  try{ requireLandlord(); }catch(e){ return alert(e.message); }
+  const c=ledger.find(x=>x.id===chargeId); if(!c) return alert('Charge not found. Refresh and try again.');
+  const month=String(c.reference).slice(6);
+  const u=units.find(x=>x.id===c.unit_id)||{}, tn=tenants.find(x=>x.id===c.tenant_id)||{};
+  const paid=ledger.filter(p=>p.reference==='WATERPAY:'+month && p.unit_id===c.unit_id && p.tenancy_id===c.tenancy_id).reduce((s,p)=>s+Math.abs(Number(p.amount||0)),0);
+  const out=Math.max(Number(c.amount||0)-paid,0);
+  const amt=Number(prompt('Water contribution received from '+(tn.name||u.code)+' for '+monthLabel(month)+'? (UGX)\nOutstanding: '+fmt(out), out));
+  if(!Number.isFinite(amt)||amt<=0) return;
+  if(amt>100000000) return alert('Amount looks too large — check it.');
+  const date=prompt('Date received? (YYYY-MM-DD)', new Date().toISOString().slice(0,10));
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')) return alert('Invalid date. Use YYYY-MM-DD.');
+  showLoading(true);
+  try{
+    const {error}=await sb.from('ledger').insert([{id:uid('led'),unit_id:c.unit_id,tenancy_id:c.tenancy_id,tenant_id:c.tenant_id,date,month,type:'PAYMENT',amount:-Math.abs(amt),description:'Water contribution - '+monthLabel(month),reference:'WATERPAY:'+month,method:'Cash'}]);
+    if(error) throw error;
+    await load(); openWaterBillDetail(month);
+  }catch(e){ alert('Save failed: '+(e.message||e)); } finally{ showLoading(false); }
 }
 async function addWaterBill(){
   try{ requireLandlord(); }catch(e){ return alert(e.message); }
