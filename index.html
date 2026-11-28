@@ -102,7 +102,27 @@ label{font-size:13px;color:#444}
 .water-amt{font-size:16px;font-weight:800;color:#0284c7;text-align:right}
 .water-amt small{display:block;font-size:11px;color:#64748b;font-weight:400}
 .wmuted{font-size:12px;color:#666}
-</style></head>
+/* Clear, readable tenant statement tables */
+.statement-table th,.statement-table td{border:1px solid #d7dee5;padding:7px 6px;text-align:left;vertical-align:top}
+.statement-table th{background:#eef2f5;color:#17212b;font-weight:800;white-space:nowrap}
+.statement-table tbody tr:nth-child(even){background:#f8fafc}
+.statement-table td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media print {
+  body * { visibility: hidden !important; }
+  #reportModal.open, #reportModal.open .sheet, #reportModal.open .sheet *,
+  #historyModal.open, #historyModal.open .sheet, #historyModal.open .sheet * { visibility: visible !important; }
+  #reportModal.open, #historyModal.open { position: static !important; display: block !important; background: #fff !important; overflow: visible !important; }
+  #reportModal.open .sheet, #historyModal.open .sheet { position: static !important; width: 100% !important; max-width: none !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; border-radius: 0 !important; }
+  .no-print, .btn, .chip, .menu-btn, input, select, .mhead button, .mfoot { display: none !important; }
+  #reportBody, #histList { background: #fff !important; color: #000 !important; border: 0 !important; }
+  .statement-table th,.statement-table td { border:1px solid #999 !important; padding:6px !important; text-align:left; }
+  .statement-table th { background:#e8edf0 !important; font-weight:700; }
+  .statement-table .num { text-align:right !important; }
+}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
 <body>
 
 <div id="login">
@@ -208,7 +228,7 @@ label{font-size:13px;color:#444}
 <div id="reportModal" class="modal" onclick="if(event.target===this)closeModal('reportModal')"><div class="sheet">
   <div class="mhead"><button class="hbtn" onclick="goBack('reportModal')">← Back</button><h3>📊 Report - <span id="reportMonth"></span></h3><button class="hbtn" onclick="closeModal('reportModal')">✕</button></div>
   <div class="mbody"><label>Report period</label><select id="reportPeriod" onchange="renderCollectionReport()"><option value="month">Monthly (calendar month)</option><option value="week">Weekly (Monday–Sunday)</option></select><label id="reportDateLabel">Month</label><input id="reportDate" type="month" onchange="renderCollectionReport()"><div id="reportBody" style="white-space:pre-line;font-size:14px;line-height:1.5;background:#fff;border:1px solid #eee;border-radius:12px;padding:14px"></div></div>
-  <div class="mfoot"><button class="btn btn-wa" onclick="shareReportWhatsApp()">📩 WhatsApp Report</button><button class="btn btn-gold" onclick="downloadReportCSV()">⬇ CSV</button><button class="btn btn-grey" onclick="closeModal('reportModal')">Close</button></div>
+  <div class="mfoot no-print"><button class="btn btn-wa" onclick="shareReportWhatsApp()">📩 WhatsApp Report</button><button class="btn btn-gold" onclick="downloadReportCSV()">⬇ CSV</button><button class="btn btn-grey" onclick="printReport()">🖨️ Print / PDF</button><button class="btn btn-grey" onclick="downloadCollectionsPDF()">⬇️ Download PDF</button><button class="btn btn-grey" onclick="closeModal('reportModal')">Close</button></div>
 </div></div>
 
 <!-- Past Tenants -->
@@ -253,7 +273,7 @@ try{
 
 const PINS = { landlord:"1234", caretaker:"1111" }; // Quick lock only - NOT real security
 const START_MONTH = "2026-10";
-let role="landlord", units=[], tenants=[], tenancies=[], ledger=[], filter="all", currentUnit=null, editingId=null, lastPayment=null, lastReportText="", lastStatementText="";
+let role="landlord", units=[], tenants=[], tenancies=[], ledger=[], filter="all", currentUnit=null, editingId=null, lastPayment=null, lastReportText="", lastStatementText="", lastStatementRows=[], lastStatementMeta={};
 
 function esc(s){ return String(s||"").replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmt(n){ return "UGX " + Number(n||0).toLocaleString(); }   // already includes "UGX "
@@ -613,9 +633,15 @@ function openTenantStatement(tenancyId){
   if(Number(tc.opening_arrears||0)>0) rows.push({date:String(tc.start_date||from).slice(0,10),kind:'Opening arrears',amount:Number(tc.opening_arrears),method:'',note:'Opening balance'});
   while(monthIndex(m)<=monthIndex(to.slice(0,7))&&guard++<120){ const d=m+'-01'; if(d>=from&&d<=to) rows.push({date:d,kind:'Rent charge',amount:rentAt(u,m),method:'',note:m}); m=addMonth(m,1); }
   ledger.filter(e=>(e.tenancy_id===tc.id||(!e.tenancy_id&&e.tenant_id===tc.tenant_id&&e.unit_id===tc.unit_id))&&String(e.date||'').slice(0,10)>=from&&String(e.date||'').slice(0,10)<=to).forEach(e=>{ const water=String(e.reference||'').startsWith('WATER'); rows.push({date:String(e.date||'').slice(0,10),kind:water?(e.type==='PAYMENT'?'Water payment':'Water charge'):(e.type==='PAYMENT'?'Rent payment':'Extra charge'),amount:Number(e.amount||0),method:e.method||'Not recorded',note:e.description||e.reference||''}); });
-  rows.sort((a,b)=>a.date.localeCompare(b.date)); let bal=0; const lines=rows.map(r=>{bal+=r.amount;return `${r.date} | ${r.kind} | ${r.amount<0?'-':'+'}${fmt(Math.abs(r.amount))} | ${r.method||'-'} | ${r.note||''}`;});
-  const txt=`TENANT IS KING — TENANT STATEMENT\nTenant: ${tn.name||'Unknown'}\nUnit: ${u.code||''}\nPeriod: ${from} to ${to}\n\n${lines.join('\n')||'No transactions in this period.'}\n\nNet balance for listed transactions: ${bal<0?'Credit ':'Due '}${fmt(Math.abs(bal))}`;
-  document.getElementById('histTitle').textContent='Statement — '+(tn.name||u.code); document.getElementById('histSub').textContent=''; document.getElementById('histList').innerHTML=`<pre style="white-space:pre-wrap;font:13px/1.5 inherit">${esc(txt)}</pre><button class="btn btn-wa" onclick="shareTextWhatsApp(${JSON.stringify(txt).replace(/</g,'\\u003c')})">Share statement</button>`; document.getElementById('histFoot').style.display='none'; document.getElementById('historyModal').classList.add('open');
+  rows.sort((a,b)=>a.date.localeCompare(b.date)); let bal=0, totalDebit=0, totalCredit=0;
+  lastStatementRows=rows.map(r=>{ const amount=Number(r.amount||0); bal+=amount; const debit=amount>0?amount:0, credit=amount<0?Math.abs(amount):0; totalDebit+=debit; totalCredit+=credit; return {date:r.date,description:r.kind+(r.note?' — '+r.note:''),debit,credit,method:r.method||'—',balance:bal}; });
+  lastStatementMeta={tenant:tn.name||'Unknown',unit:u.code||'—',from,to,closingBalance:bal,totalDebit,totalCredit};
+  const lines=rows.map(r=>`${r.date} | ${r.kind} | ${r.amount<0?'-':'+'}${fmt(Math.abs(r.amount))} | ${r.method||'-'} | ${r.note||''}`);
+  const txt=`TENANT IS KING — TENANT STATEMENT\nTenant: ${tn.name||'Unknown'}\nUnit: ${u.code||''}\nPeriod: ${from} to ${to}\n\n${lines.join('\n')||'No transactions in this period.'}\n\nTotal charges: ${fmt(totalDebit)}\nTotal payments: ${fmt(totalCredit)}\nNet balance: ${bal<0?'Credit ':'Due '}${fmt(Math.abs(bal))}`;
+  const tableRows=lastStatementRows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.description)}</td><td class="num">${r.debit?esc(fmt(r.debit)):'—'}</td><td class="num">${r.credit?esc(fmt(r.credit)):'—'}</td><td>${esc(r.method)}</td><td class="num">${esc(fmt(r.balance))}</td></tr>`).join('');
+  document.getElementById('histTitle').textContent='Statement — '+(tn.name||u.code); document.getElementById('histSub').textContent=`${from} to ${to} • Charges: ${fmt(totalDebit)} • Payments: ${fmt(totalCredit)}`;
+  document.getElementById('histList').innerHTML=`<div class="statement-print"><div style="font-weight:800;margin-bottom:6px">TENANT IS KING — TENANT STATEMENT</div><div style="margin-bottom:10px">Tenant: ${esc(tn.name||'Unknown')} &nbsp; | &nbsp; Unit: ${esc(u.code||'—')}<br>Period: ${esc(from)} to ${esc(to)}</div><div style="overflow-x:auto"><table class="statement-table" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>Date</th><th>Description</th><th>Debit</th><th>Credit</th><th>Method</th><th>Running balance</th></tr></thead><tbody>${tableRows||'<tr><td colspan="6">No transactions in this period.</td></tr>'}</tbody></table></div><div style="margin-top:12px;font-weight:700">Total charges: ${fmt(totalDebit)} &nbsp; | &nbsp; Total payments: ${fmt(totalCredit)}<br>Closing balance: ${bal<0?'Credit':'Due'} ${fmt(Math.abs(bal))}</div></div><div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-wa" onclick="shareTextWhatsApp(${JSON.stringify(txt).replace(/</g,'\\u003c')})">Share statement</button><button class="btn btn-grey" onclick="printStatement()">🖨️ Print / PDF</button><button class="btn btn-grey" onclick="downloadStatementPDF()">⬇️ Download PDF</button></div>`;
+  lastStatementText=txt; document.getElementById('histFoot').style.display='none'; document.getElementById('historyModal').classList.add('open');
 }
 function shareTextWhatsApp(txt){ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); }
 function shareCurrentStatement(){ shareTextWhatsApp(lastStatementText); }
@@ -910,6 +936,69 @@ async function addWaterBill(){
     if(rows.length){ const l=await sb.from('ledger').insert(rows); if(l.error){ await sb.from('water_bills').delete().eq('month',month); throw l.error; } }
     await load(); openWaterBills(); alert('✅ Water bill added. Open it to record what each tenant contributes. It does not affect rent balances.');
   }catch(e){ alert('Failed: '+(e.message||e)); } finally{ showLoading(false); }
+}
+
+// ---------- PDF / PRINT SUPPORT: COLLECTIONS + TENANT STATEMENTS ----------
+function ensurePDFLibrary(){
+  if(!window.jspdf || !window.jspdf.jsPDF) { alert('PDF library is not loaded. Connect to the internet and refresh the app.'); return false; }
+  const testDoc=new window.jspdf.jsPDF(); if(typeof testDoc.autoTable!=='function') { alert('The PDF table component is not loaded. Connect to the internet and refresh the app.'); return false; }
+  return true;
+}
+function printReport(){
+  const el=document.getElementById('reportBody');
+  if(!el || !el.innerText.trim()) return alert('Generate a Weekly or Monthly report first.');
+  window.print();
+}
+function downloadCollectionsPDF(){
+  if(!reportRows.length) return alert('Generate a Weekly or Monthly report first.');
+  if(!ensurePDFLibrary()) return;
+  const {jsPDF}=window.jspdf, doc=new jsPDF({orientation:'landscape'});
+  const b=reportBounds();
+  const rent=reportRows.filter(x=>x.category==='Rent').reduce((a,x)=>a+x.amount,0);
+  const water=reportRows.filter(x=>x.category==='Water').reduce((a,x)=>a+x.amount,0);
+  const total=rent+water;
+  doc.setFontSize(16); doc.text('TENANT IS KING - Collection Report',14,15);
+  doc.setFontSize(10); doc.text('Period: '+b.label+' ('+b.from+' to '+b.to+')',14,23);
+  doc.text('Basis: Actual payment date (cash received) | Generated: '+new Date().toLocaleDateString(),14,29);
+  doc.autoTable({startY:35,head:[['Date received','Tenant','Unit','Category','Amount (UGX)','Method','Allocated month','Reference / Note']],body:reportRows.map(x=>[x.date,x.tenant,x.unit,x.category,fmt(x.amount),x.method,x.month,x.reference||x.description||'']),styles:{fontSize:8,cellPadding:2},headStyles:{fillColor:[11,61,46]}});
+  const y=(doc.lastAutoTable?.finalY||40)+9;
+  doc.setFontSize(11); doc.text('Rent received: '+fmt(rent)+'     Water received: '+fmt(water)+'     TOTAL RECEIVED: '+fmt(total),14,y);
+  const safe=b.label.replace(/[^a-zA-Z0-9-]+/g,'_');
+  doc.save('Collections-'+safe+'-'+new Date().toISOString().slice(0,10)+'.pdf');
+}
+function printStatement(){
+  const el=document.querySelector('#histList pre');
+  if(!el || !el.innerText.trim()) return alert('Open a tenant statement first.');
+  window.print();
+}
+function downloadStatementPDF(){
+  if(!lastStatementMeta || !lastStatementMeta.tenant) return alert('Open a tenant statement first.');
+  if(!ensurePDFLibrary()) return;
+  const {jsPDF}=window.jspdf, doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const m=lastStatementMeta, money=n=>fmt(Number(n||0));
+  doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.text('TENANT IS KING - Tenant Statement',14,15);
+  doc.setFont('helvetica','normal'); doc.setFontSize(10);
+  doc.text('Tenant: '+m.tenant+'    Unit: '+m.unit,14,23);
+  doc.text('Statement period: '+m.from+' to '+m.to,14,29);
+  doc.text('Generated: '+new Date().toLocaleDateString(),14,35);
+  doc.autoTable({startY:41,head:[['Date','Description','Debit (UGX)','Credit (UGX)','Payment method','Running balance (UGX)']],body:lastStatementRows.map(r=>[r.date,r.description,r.debit?money(r.debit):'—',r.credit?money(r.credit):'—',r.method,money(r.balance)]),
+    styles:{font:'helvetica',fontSize:8,cellPadding:2.5,overflow:'linebreak',valign:'middle'},
+    headStyles:{fillColor:[11,61,46],textColor:255,fontStyle:'bold'},
+    alternateRowStyles:{fillColor:[245,247,249]},
+    columnStyles:{0:{cellWidth:24},1:{cellWidth:75},2:{cellWidth:31,halign:'right'},3:{cellWidth:31,halign:'right'},4:{cellWidth:35},5:{cellWidth:42,halign:'right'}},
+    margin:{left:14,right:14},didDrawPage:()=>{doc.setFontSize(8);doc.setTextColor(110);doc.text('TENANT IS KING • Tenant financial statement',14,doc.internal.pageSize.getHeight()-7);}
+  });
+  let y=(doc.lastAutoTable?.finalY||45)+10;
+  if(y>doc.internal.pageSize.getHeight()-25){doc.addPage();y=18;}
+  doc.setFont('helvetica','bold'); doc.setFontSize(10);
+  doc.text('STATEMENT SUMMARY',14,y); y+=7;
+  doc.setFont('helvetica','normal');
+  doc.text('Total charges: '+money(m.totalDebit),14,y); y+=6;
+  doc.text('Total payments: '+money(m.totalCredit),14,y); y+=6;
+  doc.setFont('helvetica','bold');
+  doc.text('Closing balance: '+(m.closingBalance<0?'CREDIT ':'DUE ')+money(Math.abs(m.closingBalance)),14,y);
+  const safe=m.tenant.replace(/[^a-zA-Z0-9]+/g,'_');
+  doc.save('Statement-'+safe+'-'+m.from+'-to-'+m.to+'.pdf');
 }
 
 window.addEventListener('online',()=>{ document.getElementById('offline').style.display='none'; load(); });
