@@ -130,6 +130,14 @@ h1,h2,h3,.floorhead{font-family:Georgia,"Times New Roman",serif}
 #menu{max-height:calc(100vh - 150px);overflow-y:auto}
 #menu .mlabel{font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#fff;background:#1B2A41;padding:6px 12px;border-radius:6px;margin-top:2px}
 .sheet textarea{min-height:90px}
+#portfolio{display:none;position:fixed;inset:0;background:#F5F0E4;z-index:55;overflow:auto;padding:0 0 40px}
+#portfolio .phead{background:#1B2A41;color:#fff;padding:18px 16px 14px;border-bottom:3px solid #B8963E}
+#portfolio .phead h1{margin:0;font-size:20px}#portfolio .phead h1 span{color:#B8963E}#portfolio .phead p{margin:4px 0 0;opacity:.8;font-size:13px}
+.pcard{background:#fff;border:1px solid #DDD6C3;border-radius:8px;margin:0 14px 10px;padding:14px;cursor:pointer}
+.pcard h3{margin:0 0 2px;font-size:17px}.pcard p{margin:2px 0;color:#666;font-size:13px}
+.pcard .pnums{display:flex;gap:14px;margin-top:8px;font-size:12px;color:#444;flex-wrap:wrap}
+.pcard .pnums b{display:block;font-size:16px;color:#1B2A41}
+#portBtn{position:absolute;right:12px;top:14px;font-size:12px;padding:6px 10px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
@@ -139,7 +147,7 @@ h1,h2,h3,.floorhead{font-family:Georgia,"Times New Roman",serif}
 <div id="login">
   <div style="font-size:48px">👑</div>
   <h1 style="margin:8px 0">TENANT IS <span style="color:#B8963E">KING</span></h1>
-  <p style="opacity:.8">V15 • build 2 • Cloud Only</p>
+  <p style="opacity:.8">V15 • build 3 • Cloud Only</p>
   <input id="email" type="email" placeholder="Email" autocomplete="username" autocapitalize="none" style="letter-spacing:0;font-size:16px">
   <input id="pass" type="password" placeholder="Password" autocomplete="current-password" style="letter-spacing:0;font-size:16px" onkeydown="if(event.key==='Enter'&&window.__appBootComplete)doLogin()">
   <button class="btn btn-gold" style="width:100%;max-width:320px" onclick="window.__appBootComplete ? doLogin() : window.__loginFallback()">Login →</button>
@@ -151,7 +159,7 @@ h1,h2,h3,.floorhead{font-family:Georgia,"Times New Roman",serif}
 <div id="offline" class="offline">⚠️ You're offline — Connect to internet. V15 needs internet.</div>
 <div id="errBox"><b>⚠️ Failed to load data</b><div id="errMsg" style="font-size:13px;margin-top:4px"></div><button class="btn btn-green err-btn" onclick="load()">🔄 Retry</button></div>
 
-<div class="top"><h1>👑 Tenant Is <span>KING</span></h1><p id="who">V15 • Supabase Cloud</p></div>
+<div class="top"><button class="hbtn" id="portBtn" onclick="showPortfolio()">🏢 Portfolio</button><h1>👑 Tenant Is <span>KING</span></h1><p id="who">V15 • Supabase Cloud</p></div>
 
 <div class="dash">
   <div class="card green"><small>Collected This Month</small><b id="statCollected">UGX 0</b></div>
@@ -178,6 +186,7 @@ h1,h2,h3,.floorhead{font-family:Georgia,"Times New Roman",serif}
 <!-- ☰ one menu, bottom-left -->
 <div id="menuBackdrop" onclick="toggleMenu(false)"></div>
 <div id="menu">
+  <button onclick="menuGo('portfolio')">🏢 Portfolio</button>
   <button onclick="menuGo('home')">🏠 Home</button>
   <button onclick="menuGo('add')">➕ Add Unit</button>
   <div class="mlabel">Reports</div>
@@ -185,6 +194,8 @@ h1,h2,h3,.floorhead{font-family:Georgia,"Times New Roman",serif}
   <button onclick="menuGo('audit')">🕘 Payment Corrections</button>
   <div class="mlabel">Property</div>
   <button onclick="menuGo('maint')">🛠 Maintenance &amp; Complaints</button>
+  <button onclick="menuGo('bulk')">📥 Bulk add units</button>
+  <button onclick="menuGo('prop')">✏️ Property details</button>
   <button onclick="menuGo('past')">📜 Past Tenants</button>
   <div class="mlabel">Water</div>
   <button onclick="menuGo('water')">💧 Water Contributions</button>
@@ -271,6 +282,20 @@ h1,h2,h3,.floorhead{font-family:Georgia,"Times New Roman",serif}
   <div class="mfoot"><button class="btn btn-gold" onclick="addWaterBill()">+ Add Water Bill</button><button class="btn btn-grey" onclick="closeModal('waterBillsModal');openWaterContributions()">💧 Contributions</button></div>
 </div></div>
 
+<div id="portfolio"></div>
+<!-- Bulk add units -->
+<div id="bulkModal" class="modal" onclick="if(event.target===this)closeModal('bulkModal')"><div class="sheet">
+  <div class="mhead"><button class="hbtn" onclick="closeModal('bulkModal')">← Back</button><h3>Bulk add units</h3><button class="hbtn" onclick="closeModal('bulkModal')">✕</button></div>
+  <div class="mbody">
+    <p class="wmuted" style="margin-top:0">Adding to: <b id="bulkProp"></b></p>
+    <label>Billing starts (month)</label><input id="bulkMonth" type="month">
+    <label>One unit per line:<br>Unit code; Rent; Tenant (or vacant); Phone; Water; Floor</label>
+    <textarea id="bulkText" placeholder="D01; 500000; Jane Doe; 0770123456; 20000&#10;D02; 450000; vacant"></textarea>
+    <p class="wmuted">Phone, water and floor are optional. Leave the tenant as "vacant" for empty units. New tenants are billed from the month above, so no old arrears appear.</p>
+    <p id="bulkErr" style="color:#D92D20;font-size:13px;white-space:pre-line"></p>
+  </div>
+  <div class="mfoot"><button class="btn btn-green" id="bulkSave" onclick="saveBulkUnits()">Add units</button><button class="btn btn-grey" onclick="closeModal('bulkModal')">Cancel</button></div>
+</div></div>
 <!-- V15: Maintenance -->
 <div id="maintModal" class="modal" onclick="if(event.target===this)closeModal('maintModal')"><div class="sheet">
   <div class="mhead"><button class="hbtn" onclick="maintBack()">← Back</button><h3 id="maintTitle">🛠 Maintenance</h3><button class="hbtn" onclick="closeModal('maintModal')">✕</button></div>
@@ -313,6 +338,7 @@ try{
 }
 
 const START_MONTH = "2026-10";
+let RAW={units:[],tenants:[],tenancies:[],ledger:[],complaints:[],mexpenses:[],overrides:[],pstaff:[]}, properties=[], propsReady=false, currentProperty=null, whoBase="";
 let complaints=[], mexpenses=[], overrides=[], v15Ready=true, maintView="list", maintFilter="active", savingComplaint=false;
 let role="landlord", units=[], tenants=[], tenancies=[], ledger=[], filter="all", currentUnit=null, editingId=null, lastPayment=null, lastReportText="", lastStatementText="", lastStatementRows=[], lastStatementMeta={};
 
@@ -363,6 +389,7 @@ async function startSession(user){
   document.getElementById('login').style.display='none';
   document.getElementById('pass').value='';
   document.getElementById('who').textContent=(data.name||(role==='landlord'?'Landlord':'Caretaker'))+' • '+(role==='landlord'?'Landlord':'Caretaker')+' • V15 • '+new Date().toLocaleDateString();
+  whoBase=document.getElementById('who').textContent;
   armIdleLogout();
   await load();
 }
@@ -392,6 +419,9 @@ function menuGo(what){
   else if(what==='bills') openWaterBills();
   else if(what==='backup') exportBackup();
   else if(what==='restore') importBackup();
+  else if(what==='portfolio') showPortfolio();
+  else if(what==='bulk') openBulkUnits();
+  else if(what==='prop') editProperty();
   else if(what==='maint') openMaintenance('active');
   else if(what==='ledgercsv') exportLedgerCSV();
   else if(what==='audit') openPaymentAudit();
@@ -510,7 +540,15 @@ async function load(){
     units=u.data||[]; tenants=t.data||[]; tenancies=tc.data||[]; ledger=l.data||[];
     const [mc,me,wo]=await Promise.all([ sb.from('maintenance_complaints').select('*').order('reported_date',{ascending:false}), sb.from('maintenance_expenses').select('*'), sb.from('water_contribution_overrides').select('*') ]);
     v15Ready=!(mc.error||me.error||wo.error); complaints=mc.error?[]:(mc.data||[]); mexpenses=me.error?[]:(me.data||[]); overrides=wo.error?[]:(wo.data||[]);
-    render();
+    const [pr,ps]=await Promise.all([ sb.from('properties').select('*').order('name'), sb.from('property_staff').select('*') ]);
+    propsReady=!pr.error; properties=pr.error?[]:(pr.data||[]);
+    RAW={units:units,tenants:tenants,tenancies:tenancies,ledger:ledger,complaints:complaints,mexpenses:mexpenses,overrides:overrides,pstaff:ps.error?[]:(ps.data||[])};
+    if(multiOn()){
+      if(currentProperty) currentProperty=properties.find(x=>x.id===currentProperty.id)||null;
+      if(!currentProperty){ const act=properties.filter(x=>x.status!=='Inactive'); if(act.length===1) currentProperty=act[0]; }
+      if(currentProperty){ applyScope(); document.getElementById('who').textContent=whoBase+' • '+currentProperty.name; document.getElementById('portfolio').style.display='none'; render(); }
+      else renderPortfolio();
+    } else { applyScope(); render(); }
   }catch(err){ console.error(err); showError("Data failed to load: "+(err.message||err)+". Check internet, Supabase URL/key, and RLS policies. If you just changed security settings, log out and log in again."); }
   finally{ showLoading(false); }
 }
@@ -534,8 +572,8 @@ function render(){
     if(filter==='occupied' && u.status!=='Occupied') return;
     if(filter==='vacant' && u.status!=='Vacant') return;
     shown++;
-    const fkey=(u.floor||'Other').trim().toLowerCase();
-    if(fkey!==lastFloor){ lastFloor=fkey; const h=document.createElement('div'); h.className='floorhead'; h.textContent=(u.floor||'Other').trim(); list.appendChild(h); }
+    if(u.floor && String(u.floor).trim()){ const fkey=String(u.floor).trim().toLowerCase();
+    if(fkey!==lastFloor){ lastFloor=fkey; const h=document.createElement('div'); h.className='floorhead'; h.textContent=String(u.floor).trim(); list.appendChild(h); } }
     const balClass = u.status!=='Occupied' ? 'paid' : c.balance>0 ? 'owing' : 'paid';
     const balText = u.status!=='Occupied' ? '—' : (c.balance>0 ? fmt(c.balance)+' Owing' : 'Paid 🎉');
     let pills="";
@@ -670,7 +708,7 @@ async function savePayment(){
     lastPayment={amount, date, type, note, method, unit:currentUnit};
     const c=calc(currentUnit, month);
     const balLine = c.balance>0 ? `Balance Owing: ${fmt(c.balance)}` : ('Balance: UGX 0'+(aheadText(c)?' • '+aheadText(c):''));
-    document.getElementById('receiptBody').innerText=`👑 TENANT IS KING\nRENT RECEIPT\n----------------------\nTenant: ${getView(currentUnit).name}\nUnit: ${currentUnit.code} - ${currentUnit.floor}\nDate: ${date}\nFor Month: ${month}\n${type==='PAYMENT'?'Amount Paid:':'Extra Charge:'} ${fmt(amount)}\n${applied.length?'Applied to:\n'+applied.join('\n')+'\n':''}Note: ${note||'-'}\n----------------------\n${balLine}\nThank you!`;
+    document.getElementById('receiptBody').innerText=`👑 TENANT IS KING\nRENT RECEIPT\n----------------------\nTenant: ${getView(currentUnit).name}\nUnit: ${unitLabel(currentUnit)}\nDate: ${date}\nFor Month: ${month}\n${type==='PAYMENT'?'Amount Paid:':'Extra Charge:'} ${fmt(amount)}\n${applied.length?'Applied to:\n'+applied.join('\n')+'\n':''}Note: ${note||'-'}\n----------------------\n${balLine}\nThank you!`;
     if(from==='historyModal') openHistory(unit.id);
     document.getElementById('receiptModal').classList.add('open');
   }catch(e){ alert("Save failed: "+(e.message||e)); } finally{ showLoading(false); }
@@ -712,17 +750,17 @@ function sendOutstandingReminder(unitId){ const u=units.find(x=>x.id===unitId); 
 async function exportBackup(){ try{ requireLandlord(); }catch(e){ return alert(e.message); } showLoading(true); try{
   const get=async t=>{ const r=await sb.from(t).select('*'); return r.error?null:(r.data||[]); };
   const water_bills=await get('water_bills'); if(water_bills===null) throw new Error('Could not read water_bills');
-  const backup={app:'TENANT IS KING',version:'V15 build 2',exported_at:new Date().toISOString(),units,tenants,tenancies,ledger,water_bills,maintenance_complaints:complaints,maintenance_expenses:mexpenses,water_contribution_overrides:overrides,payment_audit:(await get('payment_audit'))||[]};
+  const backup={app:'TENANT IS KING',version:'V15 build 3',exported_at:new Date().toISOString(),units:RAW.units,tenants:RAW.tenants,tenancies:RAW.tenancies,ledger:RAW.ledger,water_bills,maintenance_complaints:RAW.complaints,maintenance_expenses:RAW.mexpenses,water_contribution_overrides:RAW.overrides,properties:properties,property_staff:RAW.pstaff,payment_audit:(await get('payment_audit'))||[]};
   downloadTextFile('tenant-is-king-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(backup,null,2),'application/json');
 }catch(e){alert('Backup failed: '+e.message);}finally{showLoading(false);} }
 function exportLedgerCSV(){ try{ requireLandlord(); }catch(e){ return alert(e.message); } const rows=[['date','month_allocated','tenant','unit','category','type','amount_ugx','method','reference','description']]; ledger.forEach(e=>{const u=units.find(x=>x.id===e.unit_id)||{},t=tenants.find(x=>x.id===e.tenant_id)||{};rows.push([e.date,e.month,t.name,u.code,String(e.reference||'').startsWith('WATER')?'Water':'Rent',e.type,e.amount,e.method||'Not recorded',e.reference,e.description]);}); downloadTextFile('tenant-is-king-ledger-'+new Date().toISOString().slice(0,10)+'.csv',rows.map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv;charset=utf-8'); }
 
 async function saveUnit(){
   try{ requireLandlord(); }catch(e){ return alert(e.message); }
-  const code=document.getElementById('tCode').value.trim(), floor=document.getElementById('tFloor').value.trim()||'Ground Floor', rent=Number(document.getElementById('tRent').value||0), status=document.getElementById('tStatus').value, name=document.getElementById('tName').value.trim(), phone=document.getElementById('tPhone').value.trim(), biz=document.getElementById('tBusiness').value.trim(), opening=Number(document.getElementById('tOpening').value||0);
+  const code=document.getElementById('tCode').value.trim(), floor=document.getElementById('tFloor').value.trim()||((currentProperty&&currentProperty.uses_floors===false)?'':'Ground Floor'), rent=Number(document.getElementById('tRent').value||0), status=document.getElementById('tStatus').value, name=document.getElementById('tName').value.trim(), phone=document.getElementById('tPhone').value.trim(), biz=document.getElementById('tBusiness').value.trim(), opening=Number(document.getElementById('tOpening').value||0);
   const errEl=document.getElementById('unitErr'); errEl.textContent='';
   if(!code) return errEl.textContent="❌ Unit Code is required (e.g. M1-003/4)";
-  if(!/^[A-Za-z0-9\-\/]+$/.test(code)) return errEl.textContent="❌ Unit Code can only use letters, numbers, - and /";
+  if(!/^[A-Za-z0-9\-\/ .]+$/.test(code)) return errEl.textContent="❌ Unit Code can only use letters, numbers, spaces, - . and /";
   if(!Number.isFinite(rent) || rent<0) return errEl.textContent="❌ Rent must be 0 or more.";
   if(!Number.isFinite(opening) || opening<0) return errEl.textContent="❌ Opening Arrears must be 0 or more.";
   if(phone && !validatePhone(phone)) return errEl.textContent="❌ Phone looks invalid. Use 0770... or +256...";
@@ -732,7 +770,7 @@ async function saveUnit(){
   showLoading(true);
   try{
     const unitId=uid('unit');
-    const {error:e1}=await sb.from('units').insert([{id:unitId, code, floor, rent_amount:rent, status}]);
+    const {error:e1}=await sb.from('units').insert([{id:unitId, code, floor, rent_amount:rent, status, ...propField()}]);
     if(e1) throw e1;
     if(status==='Occupied' && name){
       const tenantId=uid('ten');
@@ -747,7 +785,7 @@ async function saveUnit(){
 function buildWhatsAppText(unit){
   const month=document.getElementById('month').value||"2026-11"; const v=getView(unit); const c=calc(unit,month); const name=(v.name||'there').split(' ')[0];
   if(c.balance<=0) return `Hi ${name}, this is TENANT IS KING. Thank you! Your account for ${unit.code} is fully paid up to ${c.prepaidThrough||month}.${c.credit>0?' Credit: '+fmt(c.credit)+'.':' Balance: 0.'}`;
-  return `Hi ${name}, this is TENANT IS KING (${unit.code} - ${unit.floor}).\n\nFriendly reminder: Your balance as of ${month} is ${fmt(c.balance)}.\nBreakdown:\n- Opening Arrears: ${fmt(c.opening)}\n- This Month Rent: ${fmt(c.rent)}\n- Paid This Month: ${fmt(c.appliedThisMonth)}\n\nPlease pay at your earliest convenience. Thank you!`;
+  return `Hi ${name}, this is TENANT IS KING (${unitLabel(unit)}).\n\nFriendly reminder: Your balance as of ${month} is ${fmt(c.balance)}.\nBreakdown:\n- Opening Arrears: ${fmt(c.opening)}\n- This Month Rent: ${fmt(c.rent)}\n- Paid This Month: ${fmt(c.appliedThisMonth)}\n\nPlease pay at your earliest convenience. Thank you!`;
 }
 function normPhone(p){ let s=(p||'').replace(/[^0-9+]/g,''); if(s.startsWith('+256')) return s.slice(1); if(s.startsWith('256')) return s; if(s.startsWith('0')) return '256'+s.slice(1); return s; }
 function whatsappUnit(id){ const u=units.find(x=>x.id===id); if(!u) return; const v=getView(u); const phone=normPhone(v.phone); if(!phone) return alert("No phone for this tenant"); window.open(`https://wa.me/${phone}?text=${encodeURIComponent(buildWhatsAppText(u))}`,'_blank'); }
@@ -898,7 +936,7 @@ async function editWaterFixed(unitId){
 async function openWaterBills(){
   document.getElementById('waterBillsModal').classList.add('open');
   const box=document.getElementById('waterBillsBody'); box.innerHTML='Loading...';
-  const {data,error}=await sb.from('water_bills').select('*').order('month',{ascending:false});
+  const {data,error}=await scopeWB(sb.from('water_bills').select('*')).order('month',{ascending:false});
   if(error){ box.innerHTML='Could not load water bills: '+esc(error.message)+'<br>Run the SQL first.'; return; }
   let html=`<div class="water-hero"><h2>🧾 Water Bills</h2><p>November 2026 onwards • separate from rent</p></div>`;
   html+= (data||[]).map(b=>{
@@ -912,7 +950,7 @@ async function openWaterBills(){
 async function openWaterBillDetail(month){
   document.getElementById('waterBillsModal').classList.add('open');
   const box=document.getElementById('waterBillsBody');
-  const wb=await sb.from('water_bills').select('*').eq('month',month);
+  const wb=await scopeWB(sb.from('water_bills').select('*')).eq('month',month);
   const nwsc=Number((wb.data&&wb.data[0]&&wb.data[0].nwsc_total)||0);
   const pays=ledger.filter(e=>e.reference==='WATERPAY:'+month);
   const rows=ledger.filter(e=>e.reference==='WATER:'+month).map(c=>{
@@ -987,7 +1025,7 @@ async function addWaterBill(){
   const month=(prompt('Bill month? (YYYY-MM, from 2026-11)', document.getElementById('month').value||'2026-11')||'').trim();
   if(!/^\d{4}-\d{2}$/.test(month) || monthIndex(month)<monthIndex('2026-11')) return alert('Water bills start from 2026-11. Use YYYY-MM.');
   if(ledger.some(e=>e.reference==='WATER:'+month)) return alert('Water charges for '+monthLabel(month)+' have already been posted.');
-  const dup=await sb.from('water_bills').select('id').eq('month',month);
+  const dup=await scopeWB(sb.from('water_bills').select('id')).eq('month',month);
   if(dup.error) return alert(dup.error.message+'\nRun the SQL first.');
   if(dup.data.length) return alert('A water bill for '+monthLabel(month)+' already exists.');
   const nwsc=Number(prompt('Total NWSC bill for '+monthLabel(month)+' (for your record)?','0')); if(!Number.isFinite(nwsc)||nwsc<0) return alert('Enter a valid number.');
@@ -1000,9 +1038,9 @@ async function addWaterBill(){
   if(!confirm(msg+'\n\nAdd this water bill?')) return;
   showLoading(true);
   try{
-    const b=await sb.from('water_bills').insert([{id:uid('wb'),month,nwsc_total:nwsc,bill_date:date,note:'NWSC Water - '+monthLabel(month)}]); if(b.error) throw b.error;
+    const b=await sb.from('water_bills').insert([{id:uid('wb'),...propField(),month,nwsc_total:nwsc,bill_date:date,note:'NWSC Water - '+monthLabel(month)}]); if(b.error) throw b.error;
     const rows=targets.map((u,i)=>{ const tc=getTenancy(u.id); return {id:uid('led')+'-'+i,unit_id:u.id,tenancy_id:tc.id,tenant_id:tc.tenant_id,date,month,type:'CHARGE',amount:Number(ovr(u)),description:'Water - '+monthLabel(month),reference:'WATER:'+month,method:'Water'}; });
-    if(rows.length){ const l=await sb.from('ledger').insert(rows); if(l.error){ await sb.from('water_bills').delete().eq('month',month); throw l.error; } }
+    if(rows.length){ const l=await sb.from('ledger').insert(rows); if(l.error){ await scopeWB(sb.from('water_bills').delete()).eq('month',month); throw l.error; } }
     await load(); openWaterBills(); alert('✅ Water bill added. Open it to record what each tenant contributes. It does not affect rent balances.');
   }catch(e){ alert('Failed: '+(e.message||e)); } finally{ showLoading(false); }
 }
@@ -1026,7 +1064,7 @@ function downloadCollectionsPDF(){
   const rent=reportRows.filter(x=>x.category==='Rent').reduce((a,x)=>a+x.amount,0);
   const water=reportRows.filter(x=>x.category==='Water').reduce((a,x)=>a+x.amount,0);
   const total=rent+water;
-  doc.setFontSize(16); doc.text('TENANT IS KING - Collection Report',14,15);
+  doc.setFontSize(16); doc.text('TENANT IS KING - Collection Report'+(currentProperty?' - '+currentProperty.name:''),14,15);
   doc.setFontSize(10); doc.text('Period: '+b.label+' ('+b.from+' to '+b.to+')',14,23);
   doc.text('Basis: Actual payment date (cash received) | Generated: '+new Date().toLocaleDateString(),14,29);
   doc.autoTable({startY:35,head:[['Date received','Tenant','Unit','Category','Amount (UGX)','Method','Allocated month','Reference / Note']],body:reportRows.map(x=>[x.date,x.tenant,x.unit,x.category,fmt(x.amount),x.method,x.month,x.reference||x.description||'']),styles:{fontSize:8,cellPadding:2},headStyles:{fillColor:[27,42,65]}});
@@ -1045,7 +1083,7 @@ function downloadStatementPDF(){
   if(!ensurePDFLibrary()) return;
   const {jsPDF}=window.jspdf, doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
   const m=lastStatementMeta, money=n=>fmt(Number(n||0));
-  doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.text('TENANT IS KING - Tenant Statement',14,15);
+  doc.setFont('helvetica','bold'); doc.setFontSize(16); doc.text('TENANT IS KING - Tenant Statement'+(currentProperty?' - '+currentProperty.name:''),14,15);
   doc.setFont('helvetica','normal'); doc.setFontSize(10);
   doc.text('Tenant: '+m.tenant+'    Unit: '+m.unit,14,23);
   doc.text('Statement period: '+m.from+' to '+m.to,14,29);
@@ -1125,7 +1163,7 @@ async function saveComplaint(){
   const tc=unitId?getTenancy(unitId):null;
   savingComplaint=true; showLoading(true);
   try{
-    const {error}=await sb.from('maintenance_complaints').insert([{id:uid('mc'),unit_id:unitId,tenant_id:tc?tc.tenant_id:null,tenancy_id:tc?tc.id:null,reported_date:date,category:cat,description:desc,priority:pri,assigned_to:who||null,status:'Open'}]);
+    const {error}=await sb.from('maintenance_complaints').insert([{id:uid('mc'),...propField(),unit_id:unitId,tenant_id:tc?tc.tenant_id:null,tenancy_id:tc?tc.id:null,reported_date:date,category:cat,description:desc,priority:pri,assigned_to:who||null,status:'Open'}]);
     if(error) throw error;
     closeModal('complaintModal'); await load(); openMaintenance();
   }catch(e){ err.textContent='❌ Save failed: '+(e.message||e); } finally{ savingComplaint=false; showLoading(false); }
@@ -1220,7 +1258,7 @@ async function handleRestoreFile(inp){
   const f=inp.files&&inp.files[0]; inp.value=''; if(!f) return;
   let b; try{ b=JSON.parse(await f.text()); }catch(e){ return alert('That file is not a valid backup (could not read it).'); }
   if(!b||b.app!=='TENANT IS KING'||!Array.isArray(b.units)||!Array.isArray(b.ledger)) return alert('This does not look like a Tenant Is King backup file.');
-  const sets=[['units',b.units],['tenants',b.tenants],['tenancies',b.tenancies],['ledger',b.ledger],['water_bills',b.water_bills],['maintenance_complaints',b.maintenance_complaints],['maintenance_expenses',b.maintenance_expenses],['water_contribution_overrides',b.water_contribution_overrides]].filter(x=>Array.isArray(x[1])&&x[1].length);
+  const sets=[['properties',b.properties],['units',b.units],['tenants',b.tenants],['tenancies',b.tenancies],['ledger',b.ledger],['water_bills',b.water_bills],['maintenance_complaints',b.maintenance_complaints],['maintenance_expenses',b.maintenance_expenses],['water_contribution_overrides',b.water_contribution_overrides],['property_staff',b.property_staff]].filter(x=>Array.isArray(x[1])&&x[1].length);
   if(!confirm('Restore from backup dated '+(b.exported_at||'unknown')+'?\n\n'+sets.map(x=>x[0]+': '+x[1].length).join('\n')+'\n\nRecords are added or updated by ID. Nothing is deleted.')) return;
   if((prompt('Type RESTORE to confirm.')||'').trim()!=='RESTORE') return alert('Restore cancelled.');
   showLoading(true);
@@ -1228,6 +1266,123 @@ async function handleRestoreFile(inp){
     for(const [t,rows] of sets){ for(let i=0;i<rows.length;i+=200){ const {error}=await sb.from(t).upsert(rows.slice(i,i+200)); if(error) throw new Error(t+': '+error.message); } }
     await load(); alert('✅ Restore complete.');
   }catch(e){ alert('Restore stopped: '+(e.message||e)+'\nRecords restored before this point were kept.'); } finally{ showLoading(false); }
+}
+
+// ===== Multi-property layer =====
+function multiOn(){ return propsReady && properties.length>0; }
+function propField(){ return (multiOn()&&currentProperty)?{property_id:currentProperty.id}:{}; }
+function scopeWB(q){ return (multiOn()&&currentProperty)?q.eq('property_id',currentProperty.id):q; }
+function unitLabel(u){ return u.code+(u.floor&&String(u.floor).trim()?' - '+u.floor:''); }
+// Centralised scoping: the whole app works on the selected property's records only
+function applyScope(){
+  if(!multiOn()||!currentProperty){ units=RAW.units; tenants=RAW.tenants; tenancies=RAW.tenancies; ledger=RAW.ledger; complaints=RAW.complaints; mexpenses=RAW.mexpenses; overrides=RAW.overrides; return; }
+  const pid=currentProperty.id;
+  units=RAW.units.filter(u=>u.property_id===pid);
+  const uset=new Set(units.map(u=>u.id));
+  tenancies=RAW.tenancies.filter(t=>uset.has(t.unit_id));
+  const tset=new Set(tenancies.map(t=>t.tenant_id));
+  tenants=RAW.tenants.filter(t=>tset.has(t.id));
+  ledger=RAW.ledger.filter(e=>uset.has(e.unit_id));
+  complaints=RAW.complaints.filter(c=>c.property_id===pid||(c.unit_id&&uset.has(c.unit_id)));
+  const cset=new Set(complaints.map(c=>c.id));
+  mexpenses=RAW.mexpenses.filter(x=>cset.has(x.complaint_id));
+  overrides=RAW.overrides.filter(o=>uset.has(o.unit_id));
+}
+function showPortfolio(){ if(!multiOn()) return alert('Run the property migration SQL first.'); currentProperty=null; toggleMenu(false); renderPortfolio(); }
+function renderPortfolio(){
+  const el=document.getElementById('portfolio');
+  const vis=properties.filter(x=>x.status!=='Inactive'||role==='landlord');
+  let tu=0,to=0,tv=0,tc=0;
+  const cards=vis.map(x=>{
+    const us=RAW.units.filter(u=>u.property_id===x.id), uset=new Set(us.map(u=>u.id));
+    const occ=us.filter(u=>u.status==='Occupied').length, vac=us.filter(u=>u.status==='Vacant').length;
+    const oc=RAW.complaints.filter(c=>c.status!=='Resolved'&&(c.property_id===x.id||(c.unit_id&&uset.has(c.unit_id)))).length;
+    tu+=us.length; to+=occ; tv+=vac; tc+=oc;
+    return `<div class="pcard" onclick="selectProperty('${x.id}')"><h3>${esc(x.name)}${x.status==='Inactive'?' <span class="pill">INACTIVE</span>':''}</h3><p>${esc(x.address||'No address yet')}${x.owner_name?' • Owner: '+esc(x.owner_name):''}</p><div class="pnums"><div><b>${us.length}</b>Units</div><div><b>${occ}</b>Occupied</div><div><b>${vac}</b>Vacant</div><div><b>${oc}</b>Open complaints</div></div></div>`;
+  }).join('') || "<p style='padding:14px;color:#666'>No properties are assigned to this login yet.</p>";
+  el.innerHTML=`<div class="phead"><h1>👑 TENANT IS <span>KING</span></h1><p>Property portfolio • ${esc(whoBase||'')}</p></div><div class="dash"><div class="card"><small>Properties</small><b>${vis.length}</b></div><div class="card"><small>Total units</small><b>${tu}</b></div><div class="card green"><small>Occupied</small><b>${to}</b></div><div class="card gold"><small>Vacant / complaints</small><b>${tv} / ${tc}</b></div></div><div class="floorhead">Select a property</div>${cards}<div class="btns" style="margin:14px">${role==='landlord'?'<button class="btn btn-green" onclick="registerProperty()">+ Register property</button>':''}<button class="btn btn-grey" onclick="logout()">🚪 Logout</button></div>`;
+  el.style.display='block';
+}
+function selectProperty(id){
+  const x=properties.find(k=>k.id===id); if(!x) return;
+  currentProperty=x; filter='all'; document.getElementById('q').value='';
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active')); const f=document.querySelector('.chip'); if(f) f.classList.add('active');
+  applyScope(); document.getElementById('portfolio').style.display='none';
+  document.getElementById('who').textContent=whoBase+' • '+x.name;
+  render(); window.scrollTo(0,0);
+}
+async function registerProperty(){
+  try{ requireLandlord(); }catch(e){ return alert(e.message); }
+  if(!propsReady) return alert('Run the property migration SQL first.');
+  const name=(prompt('Property name?')||'').trim(); if(!name) return;
+  if(properties.some(x=>x.name.toLowerCase()===name.toLowerCase())) return alert('A property with this name already exists.');
+  const address=(prompt('Address / location (optional)','')||'').trim();
+  const owner=(prompt('Owner name (optional)','')||'').trim();
+  const ophone=(prompt('Owner phone (optional)','')||'').trim();
+  const floors=confirm('Does this property label units by floor (like Ground Floor, First Floor)?\n\nOK = yes\nCancel = no, door numbers only');
+  showLoading(true);
+  try{
+    const id=uid('prop');
+    let r=await sb.from('properties').insert([{id,name,address:address||null,owner_name:owner||null,owner_phone:ophone||null,uses_floors:floors,management_start:new Date().toISOString().slice(0,10),status:'Active'}]); if(r.error) throw r.error;
+    const st=await sb.from('staff').select('user_id').eq('role','caretaker');
+    if(!st.error && st.data && st.data.length){ r=await sb.from('property_staff').insert(st.data.map(k=>({user_id:k.user_id,property_id:id}))); if(r.error) throw r.error; }
+    await load(); alert('✅ '+name+' registered. Open it, then use ☰ → Bulk add units to load its units.');
+  }catch(e){ alert('Failed: '+(e.message||e)); } finally{ showLoading(false); }
+}
+async function editProperty(){
+  try{ requireLandlord(); }catch(e){ return alert(e.message); }
+  if(!multiOn()||!currentProperty) return alert('Open a property first.');
+  const c=currentProperty;
+  const name=prompt('Property name?',c.name); if(name===null) return; if(!name.trim()) return alert('Name is required.');
+  const address=prompt('Address / location',c.address||''); if(address===null) return;
+  const owner=prompt('Owner name',c.owner_name||''); if(owner===null) return;
+  const ophone=prompt('Owner phone',c.owner_phone||''); if(ophone===null) return;
+  const status=confirm('Is this property ACTIVE?\n\nOK = Active\nCancel = Inactive')?'Active':'Inactive';
+  showLoading(true);
+  try{ const {error}=await sb.from('properties').update({name:name.trim(),address:address.trim()||null,owner_name:owner.trim()||null,owner_phone:ophone.trim()||null,status}).eq('id',c.id); if(error) throw error; await load(); }
+  catch(e){ alert('Update failed: '+(e.message||e)); } finally{ showLoading(false); }
+}
+function openBulkUnits(){
+  try{ requireLandlord(); }catch(e){ return alert(e.message); }
+  if(!multiOn()||!currentProperty) return alert('Open a property first (☰ → Portfolio).');
+  document.getElementById('bulkProp').textContent=currentProperty.name;
+  document.getElementById('bulkMonth').value=new Date().toISOString().slice(0,7);
+  document.getElementById('bulkText').value=''; document.getElementById('bulkErr').textContent='';
+  toggleMenu(false); document.getElementById('bulkModal').classList.add('open');
+}
+let savingBulk=false;
+async function saveBulkUnits(){
+  if(savingBulk) return;
+  const err=document.getElementById('bulkErr'); err.textContent='';
+  const bm=document.getElementById('bulkMonth').value;
+  if(!/^\d{4}-\d{2}$/.test(bm||'')) return err.textContent='❌ Choose the month billing starts.';
+  const lines=document.getElementById('bulkText').value.split(/\n/).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length) return err.textContent='❌ Paste at least one line.';
+  const seen=new Set(units.map(u=>u.code.trim().toLowerCase())), bad=[], U=[], T=[], C=[];
+  lines.forEach((line,i)=>{
+    let f=/[\t;|]/.test(line)?line.split(/[\t;|]/):line.split(',');
+    f=f.map(x=>x.trim());
+    const code=f[0], rent=Number(String(f[1]||'').replace(/[^0-9.]/g,'')), who=f[2]||'', phone=f[3]||'', water=Number(String(f[4]||'').replace(/[^0-9.]/g,''))||0, floor=f[5]||'';
+    const n='Line '+(i+1)+' ('+(code||'?')+'): ';
+    if(!code||!/^[A-Za-z0-9\-\/ .]+$/.test(code)) return bad.push(n+'unit code is missing or has invalid characters.');
+    if(seen.has(code.toLowerCase())) return bad.push(n+'this unit code already exists in this property.');
+    if(!Number.isFinite(rent)||rent<=0) return bad.push(n+'rent must be above zero.');
+    if(phone && !validatePhone(phone)) return bad.push(n+'phone looks invalid.');
+    seen.add(code.toLowerCase());
+    const vacant=!who||/^vacant$/i.test(who);
+    const uid_='unit-'+Date.now()+'-'+i+'-'+Math.floor(Math.random()*1000);
+    U.push({id:uid_,code,floor,rent_amount:rent,status:vacant?'Vacant':'Occupied',pays_water:water>0,water_fixed:water,...propField()});
+    if(!vacant){ const tid='ten-'+Date.now()+'-'+i+'-'+Math.floor(Math.random()*1000); T.push({id:tid,name:who,phone}); C.push({id:'tcy-'+Date.now()+'-'+i+'-'+Math.floor(Math.random()*1000),unit_id:uid_,tenant_id:tid,start_date:bm+'-01',end_date:null,opening_arrears:0,opening_note:'',opening_reconciled:true,bill_from:bm}); }
+  });
+  if(bad.length) return err.textContent='Nothing was added. Please fix:\n'+bad.slice(0,8).join('\n')+(bad.length>8?'\n…and '+(bad.length-8)+' more':'');
+  if(!confirm('Add '+U.length+' units ('+C.length+' occupied, '+(U.length-C.length)+' vacant) to '+currentProperty.name+'?\nBilling starts '+monthLabel(bm)+'.')) return;
+  savingBulk=true; showLoading(true);
+  try{
+    let r=await sb.from('units').insert(U); if(r.error) throw r.error;
+    if(T.length){ r=await sb.from('tenants').insert(T); if(r.error){ await sb.from('units').delete().in('id',U.map(x=>x.id)); throw r.error; } }
+    if(C.length){ r=await sb.from('tenancies').insert(C); if(r.error){ await sb.from('tenants').delete().in('id',T.map(x=>x.id)); await sb.from('units').delete().in('id',U.map(x=>x.id)); throw r.error; } }
+    closeModal('bulkModal'); await load(); alert('✅ '+U.length+' units added to '+currentProperty.name+'.');
+  }catch(e){ err.textContent='❌ Failed, nothing was kept: '+(e.message||e); } finally{ savingBulk=false; showLoading(false); }
 }
 
 window.addEventListener('online',()=>{ document.getElementById('offline').style.display='none'; load(); });
