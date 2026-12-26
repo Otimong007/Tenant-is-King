@@ -36,3 +36,18 @@ A lightweight, deployable property management web application built for **Unicor
 ├── index.html   # Page structure, CDN imports, #jsErr diagnostics, and links to CSS/JS
 ├── styles.css   # Layout, theme, transitions, mobile responsiveness, and print styles
 └── app.js       # Application logic, Supabase queries, calculations, exports, and logo URI 
+
+```
+
+---
+
+## Running Locally
+
+Because the app uses plain HTML, CSS, and JavaScript with CDN dependencies, there is no `npm install` or build step required.
+
+1. Clone or download this repository.
+2. Serve the folder over HTTP (for example, using VS Code's **Live Server** extension, or Python):
+   ```bash
+   python3 -m http.server 8000
+   ```
+3. Open `http://localhost:8000` in your browser.
